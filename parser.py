@@ -355,7 +355,7 @@ def extract_codes(text: str, code_tags: list) -> list:
     seen = set()
 
     def add_candidate(val: str, explicit: bool):
-        cleaned = val.strip(".,;:!?()[]\"'«»—–-•* ")
+        cleaned = strip_emojis(val).strip(".,;:!?()[]\"'«»—–-•* ")
         if is_valid_code(cleaned, from_explicit_source=explicit):
             key = cleaned.upper()
             if key not in seen:
@@ -384,7 +384,7 @@ def extract_codes(text: str, code_tags: list) -> list:
     # 4. Отдельная строка с кодом, а выгода идёт следующей строкой
     lines = [ln.strip() for ln in text.splitlines()]
     for idx in range(len(lines) - 1):
-        curr = lines[idx].strip("•🔸🔹🔥✅⚡*—–- ")
+        curr = strip_emojis(lines[idx]).strip("•🔸🔹🔥✅⚡*—–- ")
         nxt = lines[idx + 1]
         if not curr or " " in curr or not DISCOUNT_HINT_RE.search(nxt):
             continue
