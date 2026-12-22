@@ -8,8 +8,8 @@ import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 
-# Версия схемы данных: при смене старые урезанные записи не переносятся
-SCHEMA_VERSION = 2
+# Версия схемы: при обновлении старые записи из promos.json пересобираются с нуля
+SCHEMA_VERSION = 3
 
 # Список публичных Telegram-каналов для чтения через веб-превью t.me/s/
 CHANNELS = [
@@ -25,10 +25,11 @@ REQUEST_TIMEOUT = 15
 MAX_ITEMS = 120
 MAX_AGE_DAYS = 21
 MAX_CODES_PER_POST = 6
+MAX_TITLE_LEN = 80
 MAX_CONDITIONS_LEN = 1000
 MSK_TZ = datetime.timezone(datetime.timedelta(hours=3))
 
-# Каталог известных магазинов и категорий (более частные правила ставим выше общих)
+# Каталог известных магазинов и категорий (более частные правила выше общих)
 STORE_CATALOG = [
     ("Магнит Косметик", "Косметика и аптеки", ["м.косметик", "магнит косметик"]),
     ("Яндекс Еда", "Еда и доставка", ["яндекс ед", "я.ед", "edayandex"]),
@@ -84,7 +85,7 @@ STORE_CATALOG = [
     ("Flowwow", "Другое", ["flowwow", "fmart"]),
 ]
 
-# Словарь номеров месяцев для разбора сроков окончания акций
+# Соответствие основ русских названий месяцев их номерам
 MONTH_MAP = {
     "январ": 1,
     "феврал": 2,
@@ -124,7 +125,7 @@ STOP_WORDS = {
 
 ERID_PREFIXES = ("2sdnj", "2rany", "ljn8", "kra2", "latg")
 
-# Регулярки очистки и поиска
+# Регулярки для очистки текста и выделения скидок/дат
 CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 EMOJI_RE = re.compile(
     r"[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U0000FE00-\U0000FE0F\u200d\u20e3]"
@@ -140,10 +141,18 @@ CTA_LINE_RE = re.compile(
     r"заскриньте|мы\s+в\s+м[аa][хx]|в\s+магазин|не\s+грузятся\s+фото|подписаться|"
     r"промокоды\s+в\s+м[аa][хx]|все\s+лучшие\s+скидки\s+здесь|подробнее\s+по\s+ссылке)"
 )
+# Признаки строк с периодом проживания/бронирования, которые нельзя путать со сроком акции
+EXPIRES_SKIP_RE = re.compile(
+    r"(?i)(?:проживан\w*|в\s+период\s+с|заезд\w*|выезд\w*|поездк\w*|на\s+бронировани\w*\s+с\s+\d|период\s+путешеств\w*)"
+)
+# Признаки приоритетных строк с явным сроком самой акции
+EXPIRES_PRIORITY_RE = re.compile(
+    r"(?i)(?:акци[яи]|действу\w+|предложени\w+|успей\w*|только\s+(?:до|по|\d))"
+)
 
 
 class HttpsOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Запрещает редиректы на небезопасные схемы (кроме HTTPS)."""
+    """Запрещает редиректы на небезопасные схемы (разрешён только HTTPS)."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if urllib.parse.urlparse(newurl).scheme.lower() != "https":
@@ -171,7 +180,7 @@ class TelegramWebParser(HTMLParser):
         attr_dict = dict(attrs)
         classes = attr_dict.get("class", "").split()
 
-        if self.in_msg:
+        if self.in_msg and self.current is not None:
             if tag == "div":
                 self.msg_depth += 1
                 if self.reply_depth > 0:
@@ -204,7 +213,7 @@ class TelegramWebParser(HTMLParser):
             self.text_parts = []
 
     def handle_endtag(self, tag):
-        if not self.in_msg:
+        if not self.in_msg or self.current is None:
             return
 
         if tag == "code" and self.in_code:
@@ -220,10 +229,12 @@ class TelegramWebParser(HTMLParser):
                 self.text_depth -= 1
                 if self.text_depth == 0:
                     self.in_text = False
+                    self.in_code = False
                     self.current["text"] = "".join(self.text_parts)
             self.msg_depth -= 1
             if self.msg_depth == 0:
                 self.in_msg = False
+                self.in_code = False
                 self.messages.append(self.current)
                 self.current = None
 
@@ -240,21 +251,32 @@ def normalize_currency(text: str) -> str:
 
 
 def strip_emojis(text: str) -> str:
-    """Убирает эмодзи и лишние пробелы."""
+    """Удаляет эмодзи и схлопывает лишние пробелы."""
     return re.sub(r"\s+", " ", EMOJI_RE.sub("", text)).strip()
 
 
-def clean_single_line(text: str, max_len: int = 80) -> str:
-    """Очищает однострочное поле от управляющих символов и обрезает длину."""
+def truncate_words(text: str, max_len: int) -> str:
+    """Обрезает строку по границе слова, не разрезая промокоды и слова пополам."""
+    if len(text) <= max_len:
+        return text
+    cut = text[: max_len + 1]
+    if " " in cut:
+        cut = cut.rsplit(" ", 1)[0]
+    else:
+        cut = text[:max_len]
+    return cut.rstrip(" ,;:—–-•") + "…"
+
+
+def clean_single_line(text: str, max_len: int = MAX_TITLE_LEN) -> str:
+    """Очищает однострочное поле от управляющих символов и безопасно обрезает."""
     text = CONTROL_CHARS_RE.sub("", text or "")
     text = normalize_currency(text)
     text = re.sub(r"\s+", " ", text).strip()
-    return text[:max_len]
+    return truncate_words(text, max_len)
 
 
 def strip_ad_noise(text: str) -> str:
-    """Убирает рекламные подписи, ссылки, erid, ИНН/ОГРН и призывы перейти по ссылке."""
-    # Отрезаем юридический хвост рекламы
+    """Удаляет рекламные хвосты, ссылки, erid, ИНН/ОГРН и пустые строки."""
     text = re.split(r"(?i)\bРеклама\.\s*", text)[0]
     text = CONTROL_CHARS_RE.sub("", text)
     text = BARE_URL_RE.sub(" ", text)
@@ -265,12 +287,10 @@ def strip_ad_noise(text: str) -> str:
     for raw_line in text.splitlines():
         line = re.sub(r"[ \t]+", " ", raw_line).strip()
         if not line:
-            if cleaned_lines and cleaned_lines[-1] != "":
-                cleaned_lines.append("")
             continue
 
-        # Пропускаем пустые строки-призывы с ссылками или соцсетями
-        probe = strip_emojis(line).strip("•🔸🔹🔥✅⚡!*—–-:, ")
+        # Пропускаем пустые строки-призывы, ссылки на соцсети и мусорную пунктуацию
+        probe = strip_emojis(line).strip("•🔸🔹🔥✅⚡!*—–-:,.")
         if not probe:
             continue
         if CTA_LINE_RE.match(probe) and not re.search(r"\d+\s*(?:%|₽|р\.?\b)", probe, re.I):
@@ -278,7 +298,7 @@ def strip_ad_noise(text: str) -> str:
         if probe.lower() in {"вк", "max", "мах", "вконтакте", "подписаться", "подробнее"}:
             continue
 
-        # Убираем висячие обороты «по ссылке:» после удаления URL
+        # Убираем висячие фразы «по ссылке:» после удаления URL
         line = re.sub(r"(?i)\bпо\s+(?:этой\s+)?ссылке\s*[:—–-]*\s*", " ", line)
         line = re.sub(r"(?i)\s*[:—–-]\s*$", "", line)
         line = re.sub(r"[ \t]{2,}", " ", line).strip()
@@ -286,11 +306,6 @@ def strip_ad_noise(text: str) -> str:
             continue
 
         cleaned_lines.append(normalize_currency(line))
-
-    while cleaned_lines and cleaned_lines[0] == "":
-        cleaned_lines.pop(0)
-    while cleaned_lines and cleaned_lines[-1] == "":
-        cleaned_lines.pop()
 
     return "\n".join(cleaned_lines)
 
@@ -316,15 +331,15 @@ def is_valid_code(raw: str, from_explicit_source: bool = False) -> bool:
         if code in {"2024", "2025", "2026", "2027", "2028"}:
             return False
 
-    # Обычные строчные русские слова не являются кодами
+    # Обычные строчные русские слова не являются промокодами
     if re.fullmatch(r"[а-яё]+", code):
         return False
 
-    # Чисто строчную латиницу пропускаем только из явных тегов/меток
+    # Чисто строчную латиницу принимаем только из явных тегов/меток
     if re.fullmatch(r"[a-z]+", code) and not from_explicit_source:
         return False
 
-    # Кириллицу без цифр и не в верхнем регистре пропускаем только из явных источников
+    # Кириллицу без цифр и не в верхнем регистре принимаем только из явных меток
     if re.search(r"[а-яё]", code) and not re.search(r"\d", code) and not code.isupper():
         if not from_explicit_source:
             return False
@@ -333,7 +348,7 @@ def is_valid_code(raw: str, from_explicit_source: bool = False) -> bool:
 
 
 def extract_codes(text: str, code_tags: list) -> list:
-    """Вытаскивает уникальные промокоды из <code>-тегов и текста поста."""
+    """Извлекает уникальные промокоды из <code>-тегов и текста поста."""
     found = []
     seen = set()
 
@@ -350,7 +365,7 @@ def extract_codes(text: str, code_tags: list) -> list:
         for token in tag_val.split():
             add_candidate(token, explicit=True)
 
-    # 2. Явные формулировки «промокод ... CODE» или «коду ... CODE»
+    # 2. Явные упоминания рядом со словом «промокод» или «коду»
     explicit_pattern = re.compile(
         r"(?i)(?:промокод[а-яё]*|коду?)\s*(?:на\s+скидку[^:\n—–-]{0,25})?[:\s—–-]+\s*([A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9_-]{2,23})"
     )
@@ -364,7 +379,7 @@ def extract_codes(text: str, code_tags: list) -> list:
     for match in line_pattern.finditer(text):
         add_candidate(match.group(1), explicit=False)
 
-    # 4. Отдельная строка только с кодом, а скидка идёт следующей строкой
+    # 4. Отдельная строка с кодом, а выгода идёт следующей строкой
     lines = [ln.strip() for ln in text.splitlines()]
     for idx in range(len(lines) - 1):
         curr = lines[idx].strip("•🔸🔹🔥✅⚡*—–- ")
@@ -378,7 +393,7 @@ def extract_codes(text: str, code_tags: list) -> list:
 
 
 def get_code_context(text: str, code: str) -> str:
-    """Возвращает строку с кодом и следующую строку (если выгода вынесена туда)."""
+    """Возвращает строку с кодом и следующую строку (если выгода вынесена ниже)."""
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     low_code = code.lower()
     for idx, line in enumerate(lines):
@@ -420,35 +435,73 @@ def detect_type(text: str, code_context: str) -> str:
     return "all"
 
 
-def extract_title(text: str, code: str, code_context: str) -> str:
-    """Подбирает точный и читаемый заголовок выгоды для конкретного кода."""
-    # 1. Ищем описание выгоды рядом с самим кодом (важно для постов с несколькими кодами)
+def clean_title_fragment(raw: str, code: str) -> str:
+    """Очищает заголовок от эмодзи, нумерации шагов, союзов и хвоста с кодом."""
+    text = strip_emojis(raw).strip("•🔸🔹🔥✅⚡!*—–-:, ")
+    # Убираем ведущую нумерацию списков («1. », «3) »)
+    text = re.sub(r"^\d+\s*[.)]\s*", "", text)
+    # Убираем сам код, если он стоит в начале строки
+    if code:
+        text = re.sub(rf"(?i)^`?{re.escape(code)}`?\s*[—–:-]*\s*", "", text)
+    # Убираем союзы/вводные слова в начале строки («И приобретайте...»)
+    text = re.sub(r"(?i)^(?:и|а|а\s+также|также)\s+", "", text)
+    # Вырезаем хвосты «по промокоду: ...» / «с промокодом ...»
+    text = re.sub(r"(?i)\s*(?:по|с)\s+промокод[а-яё]*\b.*$", "", text)
+    text = re.sub(r"(?i)\s*промокод[а-яё]*\s*[:—–-].*$", "", text)
+    if code:
+        text = re.sub(rf"(?i)\s*[:—–-]*\s*\b{re.escape(code)}\b\s*", " ", text)
+    text = normalize_currency(re.sub(r"\s+", " ", text)).strip(" •🔸🔹🔥✅⚡!*—–-:,")
+    if text:
+        text = text[0].upper() + text[1:]
+    return text
+
+
+def extract_title(text: str, code: str, code_context: str, is_multi_code: bool) -> str:
+    """Формирует чистый и точный заголовок выгоды без обрезки кодов и нумерации."""
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+
+    # Для постов с одним кодом сначала берём чистый верхний заголовок со скидкой
+    if not is_multi_code:
+        for line in lines[:3]:
+            raw_probe = strip_emojis(line).strip()
+            if re.match(r"^\d+\s*[.)]", raw_probe) or "промокод" in raw_probe.lower():
+                continue
+            cleaned = clean_title_fragment(line, code)
+            if len(cleaned) >= 8 and DISCOUNT_HINT_RE.search(cleaned):
+                return clean_single_line(cleaned, MAX_TITLE_LEN)
+
+    # Ищем описание выгоды рядом с конкретным кодом (особенно важно для мультикодовых постов)
     if code_context:
         for line in code_context.splitlines():
-            clean_ln = strip_emojis(line).strip("•🔸🔹🔥✅⚡!*—–- ")
-            # Убираем сам код из начала строки, чтобы не дублировать его в заголовке
-            stripped_ln = re.sub(rf"(?i)^`?{re.escape(code)}`?\s*[—–:-]*\s*", "", clean_ln).strip()
-            if stripped_ln and DISCOUNT_HINT_RE.search(stripped_ln):
-                return clean_single_line(stripped_ln[0].upper() + stripped_ln[1:], 80)
+            cleaned = clean_title_fragment(line, code)
+            if cleaned and DISCOUNT_HINT_RE.search(cleaned):
+                return clean_single_line(cleaned, MAX_TITLE_LEN)
 
-    # 2. Первая строка поста, если в ней уже указана скидка
-    for line in text.splitlines():
-        clean_ln = strip_emojis(line).strip("•🔸🔹🔥✅⚡!*—–- ")
-        if len(clean_ln) >= 8 and DISCOUNT_HINT_RE.search(clean_ln):
-            return clean_single_line(clean_ln, 80)
+    # Запасной поиск любой строки со скидкой без слова «промокод»
+    for line in lines:
+        cleaned = clean_title_fragment(line, code)
+        if len(cleaned) >= 8 and DISCOUNT_HINT_RE.search(cleaned):
+            return clean_single_line(cleaned, MAX_TITLE_LEN)
 
-    # 3. Запасной вариант — первая осмысленная строка без эмодзи
-    for line in text.splitlines():
-        clean_ln = strip_emojis(line).strip("•🔸🔹🔥✅⚡!*—–- ")
-        if len(clean_ln) >= 8:
-            return clean_single_line(clean_ln, 80)
+    # Последний запасной вариант — первая осмысленная строка
+    for line in lines:
+        cleaned = clean_title_fragment(line, code)
+        if len(cleaned) >= 8:
+            return clean_single_line(cleaned, MAX_TITLE_LEN)
 
     return "Скидка по промокоду"
 
 
 def extract_expires_info(text: str, post_dt: datetime.datetime) -> tuple[str, str]:
-    """Ищет дату окончания акции и возвращает (подпись, YYYY-MM-DD)."""
+    """Ищет дату окончания самой акции, игнорируя периоды проживания/бронирования."""
+    if not text:
+        return "", ""
+
     post_date = post_dt.astimezone(MSK_TZ).date()
+    month_pat = "|".join(MONTH_MAP.keys())
+    num_re = re.compile(r"(?i)\b(?:до|по)\s+(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?(?!\d)")
+    txt_re = re.compile(rf"(?i)\b(?:до|по|только)\s+(\d{{1,2}})\s+({month_pat})[а-яё]*")
+    range_txt_re = re.compile(rf"(?i)\bс\s+\d{{1,2}}\s+по\s+(\d{{1,2}})\s+({month_pat})[а-яё]*")
 
     def build_date(day: int, month: int, year_raw: str | None) -> datetime.date | None:
         if year_raw:
@@ -464,53 +517,88 @@ def extract_expires_info(text: str, post_dt: datetime.datetime) -> tuple[str, st
         except ValueError:
             return None
 
-    # Формат «до/по 31.12» или «до 31.12.2026»
-    m_num = re.search(r"(?i)\b(?:до|по)\s+(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?\b", text)
-    if m_num:
-        dt = build_date(int(m_num.group(1)), int(m_num.group(2)), m_num.group(3))
-        if dt:
-            return f"До {dt.strftime('%d.%m')}", dt.isoformat()
+    def match_line(line: str) -> tuple[str, str] | None:
+        # 1. Диапазон вида «с 21 по 23 декабря»
+        m_range = range_txt_re.search(line)
+        if m_range:
+            day = int(m_range.group(1))
+            month = MONTH_MAP.get(m_range.group(2).lower())
+            if month:
+                dt = build_date(day, month, None)
+                if dt:
+                    tail = clean_single_line(m_range.group(0).split(" по ", 1)[1], 24)
+                    return f"До {tail}", dt.isoformat()
 
-    # Формат «до/по 11 января» или «только 19 декабря»
-    month_pat = "|".join(MONTH_MAP.keys())
-    m_txt = re.search(rf"(?i)\b(?:до|по|только)\s+(\d{{1,2}})\s+({month_pat})[а-яё]*", text)
-    if m_txt:
-        day = int(m_txt.group(1))
-        month_stem = m_txt.group(2).lower()
-        month = MONTH_MAP.get(month_stem)
-        if month:
-            dt = build_date(day, month, None)
+        # 2. Текстовая дата вида «по 22 декабря» / «до 11 января» / «только 19 декабря»
+        m_txt = txt_re.search(line)
+        if m_txt:
+            day = int(m_txt.group(1))
+            month = MONTH_MAP.get(m_txt.group(2).lower())
+            if month:
+                dt = build_date(day, month, None)
+                if dt:
+                    tail = clean_single_line(m_txt.group(0).split(None, 1)[1], 24)
+                    return f"До {tail}", dt.isoformat()
+
+        # 3. Числовая дата вида «до 31.12» / «по 31.12.2026»
+        m_num = num_re.search(line)
+        if m_num:
+            dt = build_date(int(m_num.group(1)), int(m_num.group(2)), m_num.group(3))
             if dt:
-                label_tail = clean_single_line(m_txt.group(0).split(None, 1)[1], 24)
-                return f"До {label_tail}", dt.isoformat()
+                return f"До {dt.strftime('%d.%m')}", dt.isoformat()
+
+        return None
+
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    priority_lines = []
+    regular_lines = []
+
+    for line in lines:
+        if EXPIRES_SKIP_RE.search(line):
+            continue
+        if EXPIRES_PRIORITY_RE.search(line):
+            priority_lines.append(line)
+        else:
+            regular_lines.append(line)
+
+    # Сначала проверяем строки с явными словами о сроке акции, потом остальные
+    for line in priority_lines + regular_lines:
+        parsed = match_line(line)
+        if parsed:
+            return parsed
 
     return "", ""
 
 
-def format_conditions(cleaned_body: str, title: str) -> str:
-    """Формирует описание с сохранением переносов строк и без повтора заголовка."""
-    lines = [ln.strip() for ln in cleaned_body.splitlines()]
+def format_conditions(cleaned_body: str, title: str, code: str, is_multi_code: bool) -> str:
+    """Формирует плотное описание без пустых строк и без дубля заголовка/кода."""
     norm_title = re.sub(r"[^a-zа-яё0-9]+", "", strip_emojis(title).lower())
+    pure_code_line_re = re.compile(
+        rf"(?i)^(?:вводите\s+|применяйте\s+|используйте\s+)?промокод[а-яё]*\s*[:—–-]*\s*`?{re.escape(code)}`?\s*$"
+    )
 
     result = []
-    for idx, line in enumerate(lines):
-        if idx == 0 and norm_title:
-            norm_line = re.sub(r"[^a-zа-яё0-9]+", "", strip_emojis(line).lower())
-            if norm_line and (norm_line == norm_title or norm_line.startswith(norm_title)):
-                continue
-        if not line and (not result or result[-1] == ""):
+    for raw_line in cleaned_body.splitlines():
+        line = raw_line.strip()
+        if not line:
             continue
+
+        norm_line = re.sub(r"[^a-zа-яё0-9]+", "", strip_emojis(line).lower())
+        if not norm_line:
+            continue
+
+        # Не дублируем строку, совпадающую с заголовком карточки
+        if norm_title and norm_line == norm_title:
+            continue
+
+        # Для поста с одним кодом убираем лишнюю строку «Промокод — XXXXX»
+        if not is_multi_code and pure_code_line_re.match(strip_emojis(line).strip()):
+            continue
+
         result.append(line)
 
-    while result and result[0] == "":
-        result.pop(0)
-    while result and result[-1] == "":
-        result.pop()
-
     text = "\n".join(result)
-    if len(text) > MAX_CONDITIONS_LEN:
-        text = text[:MAX_CONDITIONS_LEN].rsplit(" ", 1)[0] + "…"
-    return text
+    return truncate_words(text, MAX_CONDITIONS_LEN)
 
 
 def fetch_channel_html(username: str) -> str:
@@ -575,7 +663,7 @@ def main():
 
     by_key = {}
 
-    # Сохраняем свежие прошлые записи на случай временной недоступности канала
+    # Подгружаем актуальные записи прошлой сборки
     for item in load_existing():
         if not isinstance(item, dict) or not item.get("code"):
             continue
@@ -592,7 +680,7 @@ def main():
                 pass
         by_key[str(item["code"]).strip().upper()] = item
 
-    # Собираем свежие посты из всех каналов
+    # Парсим публичные Telegram-каналы
     for ch in CHANNELS:
         username = ch["username"]
         try:
@@ -621,13 +709,7 @@ def main():
             if not codes:
                 continue
 
-            expires_label, expires_iso = extract_expires_info(cleaned_body, post_dt)
-            # Отсекаем точно истёкшие акции (если срок не был раньше даты самого поста)
-            if expires_iso:
-                exp_date = datetime.date.fromisoformat(expires_iso)
-                if post_dt.astimezone(MSK_TZ).date() <= exp_date < today_msk:
-                    continue
-
+            is_multi_code = len(codes) > 1
             store, category = detect_store_and_category(cleaned_body, ch["default_store"])
             created_at = post_dt.isoformat()
             post_path = msg.get("post", "")
@@ -636,15 +718,26 @@ def main():
                 if re.fullmatch(r"[A-Za-z0-9_]+/\d+", post_path)
                 else f"https://t.me/{username}"
             )
+            post_expires = extract_expires_info(cleaned_body, post_dt)
 
             for code in codes:
                 code_ctx = get_code_context(cleaned_body, code)
-                title = extract_title(cleaned_body, code, code_ctx)
+                # Сначала ищем срок у конкретного кода, затем общий срок поста
+                expires_label, expires_iso = extract_expires_info(code_ctx, post_dt)
+                if not expires_iso:
+                    expires_label, expires_iso = post_expires
+
+                # Отсекаем точно истёкшие акции (если срок не раньше даты публикации)
+                if expires_iso:
+                    exp_date = datetime.date.fromisoformat(expires_iso)
+                    if post_dt.astimezone(MSK_TZ).date() <= exp_date < today_msk:
+                        continue
+
+                title = extract_title(cleaned_body, code, code_ctx, is_multi_code)
                 promo_type = detect_type(cleaned_body, code_ctx)
-                conditions = format_conditions(cleaned_body, title)
+                conditions = format_conditions(cleaned_body, title, code, is_multi_code)
                 key = code.upper()
 
-                # Обновляем запись, если она новая или свежее уже найденной
                 existing = by_key.get(key)
                 if existing and existing.get("createdAt", "") > created_at:
                     continue
