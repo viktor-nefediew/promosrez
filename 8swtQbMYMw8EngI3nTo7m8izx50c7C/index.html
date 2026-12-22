@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <!-- Политика безопасности: запрет сторонних скриптов и утечки данных -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <title>ПромоСрез — агрегатор промокодов</title>
@@ -1095,7 +1096,7 @@
         .filter(Boolean);
 
       try {
-        const resp = await fetch("./promos.json", { cache: "no-cache" });
+        const resp = await fetch("../promos.json", { cache: "no-cache" });
         if (!resp.ok) throw new Error("HTTP " + resp.status);
         const data = await resp.json();
         const remoteItems = (Array.isArray(data.items) ? data.items : [])
