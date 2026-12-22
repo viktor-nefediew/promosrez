@@ -17,6 +17,8 @@ CHANNELS = [
     {"username": "pikabu_deals", "default_store": None},
     {"username": "SKIDKOMET", "default_store": None},
     {"username": "Promokodi_zolotoe_yabloko", "default_store": "Золотое Яблоко"},
+    {"username": "perekrestok_store", "default_store": "Перекрёсток"},
+    {"username": "goldapple_ru", "default_store": "Золотое Яблоко"},
 ]
 
 OUTPUT_FILE = "promos.json"
