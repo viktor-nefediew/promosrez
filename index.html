@@ -126,7 +126,7 @@
       color: #fff;
     }
 
-    /* align-items: start предотвращает растягивание соседних карточек при раскрытии одной */
+    /* Не растягиваем соседние карточки при раскрытии одной */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -182,10 +182,11 @@
     .card-title { font-size: 1.06rem; font-weight: 700; word-break: break-word; }
 
     .cond-wrap { display: flex; flex-direction: column; gap: 6px; }
+    /* В свёрнутом виде текст течёт плотно без пустых строк и висячего троеточия */
     .card-cond {
       font-size: 0.84rem;
       color: var(--muted);
-      white-space: pre-line;
+      white-space: normal;
       word-break: break-word;
       display: -webkit-box;
       -webkit-line-clamp: 3;
@@ -193,7 +194,9 @@
       overflow: hidden;
     }
     .card-cond.clickable { cursor: pointer; }
+    /* В раскрытом виде возвращаем переносы строк */
     .card-cond.expanded {
+      white-space: pre-line;
       display: block;
       -webkit-line-clamp: unset;
       overflow: visible;
@@ -468,6 +471,12 @@
       if (!code) return null;
       const type = Object.prototype.hasOwnProperty.call(TYPE_LABELS, raw.type) ? raw.type : "all";
       const category = ALLOWED_CATEGORIES.has(raw.category) ? raw.category : "Другое";
+      const cleanConditions = asStr(raw.conditions, 1200)
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .join("\n");
+
       return {
         id: asStr(raw.id, 40) || ("id_" + code),
         store: asStr(raw.store, 50) || "Магазин / Сервис",
@@ -477,7 +486,7 @@
         type,
         expiresAt: asStr(raw.expiresAt, 30),
         expiresDate: /^\d{4}-\d{2}-\d{2}$/.test(raw.expiresDate || "") ? raw.expiresDate : "",
-        conditions: asStr(raw.conditions, 1200),
+        conditions: cleanConditions,
         source: asStr(raw.source, 40) || (isLocal ? "Добавлено вручную" : "Telegram"),
         sourceUrl: asStr(raw.sourceUrl, 120),
         createdAt: asStr(raw.createdAt, 40),
@@ -572,7 +581,7 @@
       showToast("Локальный код удалён");
     }
 
-    // Показываем кнопку «Показать полностью» только для реально обрезанных описаний
+    // Показываем кнопку «Показать полностью», если текст обрезан или в нём > 3 строк
     function refreshCondToggles() {
       gridEl.querySelectorAll(".cond-wrap").forEach(wrap => {
         const cond = wrap.querySelector(".card-cond");
@@ -583,9 +592,12 @@
           cond.classList.add("clickable");
           return;
         }
+        const fullText = cond.dataset.fullText || "";
+        const hasManyLines = fullText.split("\n").length > 3;
         const isOverflowing = cond.scrollHeight > cond.clientHeight + 2;
-        btn.classList.toggle("visible", isOverflowing);
-        cond.classList.toggle("clickable", isOverflowing);
+        const needToggle = isOverflowing || hasManyLines;
+        btn.classList.toggle("visible", needToggle);
+        cond.classList.toggle("clickable", needToggle);
       });
     }
 
@@ -709,14 +721,21 @@
         title.className = "card-title";
         title.textContent = item.title;
 
-        const fullCond = [item.expiresAt, item.conditions].filter(Boolean).join(" • ");
+        const condParts = [item.expiresAt, item.conditions].filter(Boolean);
+        const fullCond = condParts.join("\n");
+        const compactCond = condParts
+          .map(part => part.replace(/\s*\n+\s*/g, " · "))
+          .join(" · ");
+
         const condWrap = document.createElement("div");
         condWrap.className = "cond-wrap";
 
         if (fullCond) {
           const cond = document.createElement("div");
           cond.className = "card-cond";
-          cond.textContent = fullCond;
+          cond.dataset.fullText = fullCond;
+          cond.dataset.compactText = compactCond;
+          cond.textContent = compactCond;
 
           const toggleBtn = document.createElement("button");
           toggleBtn.type = "button";
@@ -726,6 +745,7 @@
           const toggleExpand = () => {
             if (!toggleBtn.classList.contains("visible")) return;
             const isExpanded = cond.classList.toggle("expanded");
+            cond.textContent = isExpanded ? cond.dataset.fullText : cond.dataset.compactText;
             toggleBtn.textContent = isExpanded ? "Свернуть" : "Показать полностью";
           };
 
@@ -848,7 +868,7 @@
       });
     }
 
-    // Модальное окно добавления своего кода
+    // Модальное окно локального добавления кода
     const modalBackdrop = document.getElementById("modalBackdrop");
     const closeModal = () => modalBackdrop.classList.remove("open");
 
