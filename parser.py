@@ -20,6 +20,7 @@ CHANNELS = [
     {"username": "perekrestok_store", "default_store": "Перекрёсток"},
     {"username": "goldapple_ru", "default_store": "Золотое Яблоко"},
     {"username": "mnogo_lososya", "default_store": "Много лосося"},
+    {"username": "tanukifamily", "default_store": "Тануки"},
 ]
 
 OUTPUT_FILE = "promos.json"
