@@ -19,6 +19,7 @@ CHANNELS = [
     {"username": "Promokodi_zolotoe_yabloko", "default_store": "Золотое Яблоко"},
     {"username": "perekrestok_store", "default_store": "Перекрёсток"},
     {"username": "goldapple_ru", "default_store": "Золотое Яблоко"},
+    {"username": "mnogo_lososya", "default_store": "Много лосося"},
 ]
 
 OUTPUT_FILE = "promos.json"
@@ -85,6 +86,7 @@ STORE_CATALOG = [
     ("SOKOLOV", "Одежда и обувь", ["sokolov"]),
     ("Четыре Лапы", "Другое", ["четыре лапы"]),
     ("Flowwow", "Другое", ["flowwow", "fmart"]),
+    ("Много лосося", "Еда и доставка", ["много лосося", "mnogolososya"]),
 ]
 
 # Соответствие основ русских названий месяцев их номерам
