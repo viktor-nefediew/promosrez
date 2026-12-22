@@ -1,26 +1,912 @@
-.card-cond {
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Политика безопасности: запрет сторонних скриптов и утечки данных -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <title>ПромоСрез — агрегатор промокодов</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f8;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --green: #16a34a;
+      --red: #dc2626;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand { display: flex; flex-direction: column; gap: 2px; }
+    .brand h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+    .updated { font-size: 0.82rem; color: var(--muted); }
+
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      flex: 1 1 260px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    .select-control {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* align-items: start предотвращает растягивание соседних карточек при раскрытии одной */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card.is-expired { opacity: 0.68; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .store-name { font-weight: 700; font-size: 0.95rem; }
+
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .badge {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .badge-type { color: var(--accent); }
+    .badge-expired { color: var(--red); }
+
+    .delete-local-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.95rem;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+    .delete-local-btn:hover { color: var(--red); }
+
+    .card-title { font-size: 1.06rem; font-weight: 700; word-break: break-word; }
+
+    .cond-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .card-cond {
       font-size: 0.84rem;
       color: var(--muted);
+      white-space: pre-line;
+      word-break: break-word;
       display: -webkit-box;
       -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
-      cursor: pointer;
     }
+    .card-cond.clickable { cursor: pointer; }
     .card-cond.expanded {
       display: block;
       -webkit-line-clamp: unset;
       overflow: visible;
     }
+
     .cond-toggle {
+      display: none;
       align-self: flex-start;
       border: none;
       background: transparent;
       color: var(--accent);
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 600;
       padding: 0;
-      margin-top: -6px;
       cursor: pointer;
     }
+    .cond-toggle.visible { display: inline-block; }
     .cond-toggle:hover { text-decoration: underline; }
+
+    .code-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px dashed var(--accent);
+      background: var(--surface-2);
+      cursor: pointer;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      font-size: 0.98rem;
+      word-break: break-all;
+      text-align: left;
+    }
+    .code-btn:hover { opacity: 0.92; }
+    .code-action {
+      font-family: inherit;
+      font-size: 0.78rem;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .card-footer {
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .votes { display: flex; align-items: center; gap: 6px; }
+    .vote-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      border-radius: 8px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .vote-btn.active-up { border-color: var(--green); color: var(--green); }
+    .vote-btn.active-down { border-color: var(--red); color: var(--red); }
+
+    .source-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .source-link:hover { text-decoration: underline; }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal h2 { font-size: 1.15rem; margin-bottom: 4px; }
+    .modal input, .modal select, .modal textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>ПромоСрез</h1>
+        <span class="updated" id="updatedLabel">Загрузка базы...</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn" id="themeBtn" type="button">Тема</button>
+        <button class="btn btn-primary" id="openModalBtn" type="button">+ Добавить код</button>
+      </div>
+    </header>
+
+    <div class="controls">
+      <input class="search-input" id="searchInput" type="search" placeholder="Поиск по магазину, коду или условиям..." maxlength="80">
+      <select class="select-control" id="typeSelect">
+        <option value="all-types">Все типы</option>
+        <option value="first">На первый заказ</option>
+        <option value="all">Для всех</option>
+        <option value="gift">Подарок</option>
+        <option value="delivery">Бесплатная доставка</option>
+      </select>
+      <select class="select-control" id="sortSelect">
+        <option value="newest">Сначала свежие</option>
+        <option value="rating">По рейтингу</option>
+      </select>
+    </div>
+
+    <div class="chips" id="categoryChips"></div>
+    <main class="grid" id="promoGrid"></main>
+  </div>
+
+  <!-- Модальное окно локального добавления промокода -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>Добавить свой промокод (локально)</h2>
+      <input id="fStore" type="text" placeholder="Магазин (например, Самокат)" maxlength="40" required>
+      <input id="fTitle" type="text" placeholder="Выгода (например, -300 ₽ от 1500 ₽)" maxlength="80" required>
+      <input id="fCode" type="text" placeholder="Промокод (например, SALE300)" maxlength="24" required>
+      <select id="fCategory">
+        <option value="Еда и доставка">Еда и доставка</option>
+        <option value="Маркетплейсы">Маркетплейсы</option>
+        <option value="Косметика и аптеки">Косметика и аптеки</option>
+        <option value="Техника">Техника</option>
+        <option value="Подписки и сервисы">Подписки и сервисы</option>
+        <option value="Одежда и обувь">Одежда и обувь</option>
+        <option value="Путешествия и авто">Путешествия и авто</option>
+        <option value="Другое">Другое</option>
+      </select>
+      <select id="fType">
+        <option value="all">Для всех</option>
+        <option value="first">На первый заказ</option>
+        <option value="gift">Подарок</option>
+        <option value="delivery">Бесплатная доставка</option>
+      </select>
+      <textarea id="fCond" rows="3" placeholder="Условия (необязательно)" maxlength="400"></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="closeModalBtn" type="button">Отмена</button>
+        <button class="btn btn-primary" id="saveCodeBtn" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Скопировано</div>
+
+  <script>
+    "use strict";
+
+    // Ключи локального хранилища
+    const STORAGE_VOTES = "promosrez_votes_v1";
+    const STORAGE_USER_CODES = "promosrez_user_codes_v1";
+    const STORAGE_THEME = "promosrez_theme_v1";
+
+    const TYPE_LABELS = {
+      first: "На первый заказ",
+      all: "Для всех",
+      gift: "Подарок",
+      delivery: "Доставка"
+    };
+
+    const ALLOWED_CATEGORIES = new Set([
+      "Еда и доставка",
+      "Маркетплейсы",
+      "Косметика и аптеки",
+      "Техника",
+      "Подписки и сервисы",
+      "Одежда и обувь",
+      "Путешествия и авто",
+      "Другое"
+    ]);
+
+    let allPromos = [];
+    let selectedCategory = "Все";
+    let baseUpdatedText = "Загрузка базы...";
+    let votes = loadJsonStorage(STORAGE_VOTES, {});
+    let toastTimer = null;
+    let resizeTimer = null;
+
+    const gridEl = document.getElementById("promoGrid");
+    const chipsEl = document.getElementById("categoryChips");
+    const updatedEl = document.getElementById("updatedLabel");
+    const searchEl = document.getElementById("searchInput");
+    const typeEl = document.getElementById("typeSelect");
+    const sortEl = document.getElementById("sortSelect");
+    const toastEl = document.getElementById("toast");
+
+    function asStr(val, maxLen) {
+      return typeof val === "string" ? val.slice(0, maxLen) : "";
+    }
+
+    function loadJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(fallback)) return Array.isArray(parsed) ? parsed : fallback;
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJsonStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {
+        showToast("Не удалось сохранить в память браузера");
+      }
+    }
+
+    function normalizeItem(raw, isLocal) {
+      if (!raw || typeof raw !== "object") return null;
+      const code = asStr(raw.code, 24).trim();
+      if (!code) return null;
+      const type = Object.prototype.hasOwnProperty.call(TYPE_LABELS, raw.type) ? raw.type : "all";
+      const category = ALLOWED_CATEGORIES.has(raw.category) ? raw.category : "Другое";
+      return {
+        id: asStr(raw.id, 40) || ("id_" + code),
+        store: asStr(raw.store, 50) || "Магазин / Сервис",
+        category,
+        title: asStr(raw.title, 80) || "Скидка по промокоду",
+        code,
+        type,
+        expiresAt: asStr(raw.expiresAt, 30),
+        expiresDate: /^\d{4}-\d{2}-\d{2}$/.test(raw.expiresDate || "") ? raw.expiresDate : "",
+        conditions: asStr(raw.conditions, 1200),
+        source: asStr(raw.source, 40) || (isLocal ? "Добавлено вручную" : "Telegram"),
+        sourceUrl: asStr(raw.sourceUrl, 120),
+        createdAt: asStr(raw.createdAt, 40),
+        isLocal: Boolean(isLocal)
+      };
+    }
+
+    // Разрешаем только безопасные HTTPS-ссылки на Telegram
+    function isSafeTelegramUrl(url) {
+      return typeof url === "string" && /^https:\/\/t\.me\/[A-Za-z0-9_]+(\/\d+)?$/.test(url);
+    }
+
+    function getTodayIsoLocal() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + day;
+    }
+
+    function isLikelyExpired(item, todayIso) {
+      if (!item.expiresDate || !item.createdAt) return false;
+      const postIsoDate = item.createdAt.slice(0, 10);
+      return postIsoDate <= item.expiresDate && item.expiresDate < todayIso;
+    }
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function formatRelativeDate(iso) {
+      const ts = Date.parse(iso);
+      if (Number.isNaN(ts)) return "";
+      const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+      if (diffMin < 60) return diffMin + " мин назад";
+      const diffH = Math.floor(diffMin / 60);
+      if (diffH < 24) return diffH + " ч назад";
+      return Math.floor(diffH / 24) + " дн назад";
+    }
+
+    async function copyCode(code, labelEl) {
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(code);
+        copied = true;
+      } catch {
+        try {
+          const tmp = document.createElement("textarea");
+          tmp.value = code;
+          tmp.style.position = "fixed";
+          tmp.style.opacity = "0";
+          document.body.appendChild(tmp);
+          tmp.select();
+          copied = document.execCommand("copy");
+          document.body.removeChild(tmp);
+        } catch {
+          copied = false;
+        }
+      }
+
+      if (copied) {
+        labelEl.textContent = "Скопировано ✓";
+        showToast("Код скопирован: " + code);
+        setTimeout(() => { labelEl.textContent = "Копировать"; }, 1800);
+      } else {
+        showToast("Скопируй вручную: " + code);
+      }
+    }
+
+    function getVoteScore(id) {
+      const v = votes[id];
+      return v === "up" ? 1 : v === "down" ? -1 : 0;
+    }
+
+    function deleteLocalCode(id) {
+      const saved = loadJsonStorage(STORAGE_USER_CODES, []);
+      const filtered = saved.filter(item => item && item.id !== id);
+      saveJsonStorage(STORAGE_USER_CODES, filtered);
+      allPromos = allPromos.filter(item => item.id !== id);
+      if (Object.prototype.hasOwnProperty.call(votes, id)) {
+        delete votes[id];
+        saveJsonStorage(STORAGE_VOTES, votes);
+      }
+      if (selectedCategory !== "Все" && !allPromos.some(p => p.category === selectedCategory)) {
+        selectedCategory = "Все";
+      }
+      renderChips();
+      renderGrid();
+      showToast("Локальный код удалён");
+    }
+
+    // Показываем кнопку «Показать полностью» только для реально обрезанных описаний
+    function refreshCondToggles() {
+      gridEl.querySelectorAll(".cond-wrap").forEach(wrap => {
+        const cond = wrap.querySelector(".card-cond");
+        const btn = wrap.querySelector(".cond-toggle");
+        if (!cond || !btn) return;
+        if (cond.classList.contains("expanded")) {
+          btn.classList.add("visible");
+          cond.classList.add("clickable");
+          return;
+        }
+        const isOverflowing = cond.scrollHeight > cond.clientHeight + 2;
+        btn.classList.toggle("visible", isOverflowing);
+        cond.classList.toggle("clickable", isOverflowing);
+      });
+    }
+
+    function renderChips() {
+      const cats = ["Все", ...new Set(allPromos.map(p => p.category))];
+      chipsEl.textContent = "";
+      cats.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (cat === selectedCategory ? " active" : "");
+        btn.textContent = cat;
+        btn.addEventListener("click", () => {
+          selectedCategory = cat;
+          renderChips();
+          renderGrid();
+        });
+        chipsEl.appendChild(btn);
+      });
+    }
+
+    function resetFilters() {
+      selectedCategory = "Все";
+      searchEl.value = "";
+      typeEl.value = "all-types";
+      renderChips();
+      renderGrid();
+    }
+
+    // Полностью безопасный рендер карточек без innerHTML
+    function renderGrid() {
+      const q = searchEl.value.trim().toLowerCase();
+      const typeFilter = typeEl.value;
+      const sortMode = sortEl.value;
+      const todayIso = getTodayIsoLocal();
+
+      let filtered = allPromos.filter(item => {
+        if (selectedCategory !== "Все" && item.category !== selectedCategory) return false;
+        if (typeFilter !== "all-types" && item.type !== typeFilter) return false;
+        if (q) {
+          const hay = (item.store + " " + item.title + " " + item.code + " " + item.conditions).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (sortMode === "rating") {
+        filtered = [...filtered].sort((a, b) => getVoteScore(b.id) - getVoteScore(a.id));
+      } else {
+        filtered = [...filtered].sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+      }
+
+      updatedEl.textContent = baseUpdatedText + " • Показано: " + filtered.length + " из " + allPromos.length;
+      gridEl.textContent = "";
+
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        const msg = document.createElement("div");
+        msg.textContent = allPromos.length === 0
+          ? "База promos.json пока пуста. Запусти workflow «Обновление промокодов» во вкладке Actions на GitHub."
+          : "По выбранным фильтрам ничего не найдено.";
+        empty.appendChild(msg);
+
+        if (allPromos.length > 0) {
+          const resetBtn = document.createElement("button");
+          resetBtn.type = "button";
+          resetBtn.className = "btn";
+          resetBtn.textContent = "Сбросить фильтры";
+          resetBtn.addEventListener("click", resetFilters);
+          empty.appendChild(resetBtn);
+        }
+        gridEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(item => {
+        const expired = isLikelyExpired(item, todayIso);
+        const card = document.createElement("article");
+        card.className = "card" + (expired ? " is-expired" : "");
+
+        const top = document.createElement("div");
+        top.className = "card-top";
+
+        const store = document.createElement("span");
+        store.className = "store-name";
+        store.textContent = item.store;
+
+        const badges = document.createElement("div");
+        badges.className = "badges";
+
+        const catBadge = document.createElement("span");
+        catBadge.className = "badge";
+        catBadge.textContent = item.category;
+
+        const typeBadge = document.createElement("span");
+        typeBadge.className = "badge badge-type";
+        typeBadge.textContent = TYPE_LABELS[item.type] || "Для всех";
+
+        badges.append(catBadge, typeBadge);
+
+        if (expired) {
+          const expBadge = document.createElement("span");
+          expBadge.className = "badge badge-expired";
+          expBadge.textContent = "Возможно истёк";
+          badges.appendChild(expBadge);
+        }
+
+        if (item.isLocal) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "delete-local-btn";
+          delBtn.title = "Удалить локальный код";
+          delBtn.textContent = "✕";
+          delBtn.addEventListener("click", () => deleteLocalCode(item.id));
+          badges.appendChild(delBtn);
+        }
+
+        top.append(store, badges);
+
+        const title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = item.title;
+
+        const fullCond = [item.expiresAt, item.conditions].filter(Boolean).join(" • ");
+        const condWrap = document.createElement("div");
+        condWrap.className = "cond-wrap";
+
+        if (fullCond) {
+          const cond = document.createElement("div");
+          cond.className = "card-cond";
+          cond.textContent = fullCond;
+
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "cond-toggle";
+          toggleBtn.textContent = "Показать полностью";
+
+          const toggleExpand = () => {
+            if (!toggleBtn.classList.contains("visible")) return;
+            const isExpanded = cond.classList.toggle("expanded");
+            toggleBtn.textContent = isExpanded ? "Свернуть" : "Показать полностью";
+          };
+
+          cond.addEventListener("click", toggleExpand);
+          toggleBtn.addEventListener("click", toggleExpand);
+          condWrap.append(cond, toggleBtn);
+        }
+
+        const codeBtn = document.createElement("button");
+        codeBtn.type = "button";
+        codeBtn.className = "code-btn";
+
+        const codeText = document.createElement("span");
+        codeText.textContent = item.code;
+
+        const codeAction = document.createElement("span");
+        codeAction.className = "code-action";
+        codeAction.textContent = "Копировать";
+
+        codeBtn.append(codeText, codeAction);
+        codeBtn.addEventListener("click", () => copyCode(item.code, codeAction));
+
+        const footer = document.createElement("div");
+        footer.className = "card-footer";
+
+        const votesWrap = document.createElement("div");
+        votesWrap.className = "votes";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "vote-btn" + (votes[item.id] === "up" ? " active-up" : "");
+        upBtn.textContent = "👍 Работает";
+        upBtn.addEventListener("click", () => {
+          if (votes[item.id] === "up") delete votes[item.id];
+          else votes[item.id] = "up";
+          saveJsonStorage(STORAGE_VOTES, votes);
+          renderGrid();
+        });
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "vote-btn" + (votes[item.id] === "down" ? " active-down" : "");
+        downBtn.textContent = "👎";
+        downBtn.addEventListener("click", () => {
+          if (votes[item.id] === "down") delete votes[item.id];
+          else votes[item.id] = "down";
+          saveJsonStorage(STORAGE_VOTES, votes);
+          renderGrid();
+        });
+
+        votesWrap.append(upBtn, downBtn);
+
+        const meta = document.createElement("span");
+        const rel = formatRelativeDate(item.createdAt);
+        if (isSafeTelegramUrl(item.sourceUrl)) {
+          const link = document.createElement("a");
+          link.className = "source-link";
+          link.href = item.sourceUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = item.source;
+          meta.append(link, rel ? " • " + rel : "");
+        } else {
+          meta.textContent = item.source + (rel ? " • " + rel : "");
+        }
+
+        footer.append(votesWrap, meta);
+        card.append(top, title, condWrap, codeBtn, footer);
+        gridEl.appendChild(card);
+      });
+
+      refreshCondToggles();
+    }
+
+    async function loadData() {
+      const validLocal = loadJsonStorage(STORAGE_USER_CODES, [])
+        .map(item => normalizeItem(item, true))
+        .filter(Boolean);
+
+      try {
+        const resp = await fetch("./promos.json", { cache: "no-cache" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+        const remoteItems = (Array.isArray(data.items) ? data.items : [])
+          .map(item => normalizeItem(item, false))
+          .filter(Boolean);
+
+        allPromos = [...validLocal, ...remoteItems];
+        if (data.updatedAt && !Number.isNaN(Date.parse(data.updatedAt))) {
+          baseUpdatedText = "Обновлено: " + new Date(data.updatedAt).toLocaleString("ru-RU");
+        } else {
+          baseUpdatedText = "База загружена";
+        }
+      } catch {
+        allPromos = [...validLocal];
+        baseUpdatedText = "promos.json ещё не создан";
+      }
+
+      renderChips();
+      renderGrid();
+    }
+
+    function initTheme() {
+      try {
+        if (localStorage.getItem(STORAGE_THEME) === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch {
+        // Игнорируем ошибку доступа к localStorage
+      }
+      document.getElementById("themeBtn").addEventListener("click", () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const next = isDark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try {
+          localStorage.setItem(STORAGE_THEME, next);
+        } catch {
+          // Игнорируем ошибку записи
+        }
+      });
+    }
+
+    // Модальное окно добавления своего кода
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const closeModal = () => modalBackdrop.classList.remove("open");
+
+    document.getElementById("openModalBtn").addEventListener("click", () => modalBackdrop.classList.add("open"));
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) closeModal(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+    document.getElementById("saveCodeBtn").addEventListener("click", () => {
+      const store = document.getElementById("fStore").value.trim().slice(0, 40);
+      const title = document.getElementById("fTitle").value.trim().slice(0, 80);
+      const code = document.getElementById("fCode").value.trim().slice(0, 24);
+      const category = document.getElementById("fCategory").value;
+      const type = document.getElementById("fType").value;
+      const conditions = document.getElementById("fCond").value.trim().slice(0, 400);
+
+      if (!store || !title || !code) {
+        showToast("Заполни магазин, выгоду и промокод");
+        return;
+      }
+
+      const newItem = normalizeItem({
+        id: "local_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        store,
+        category,
+        title,
+        code,
+        type,
+        expiresAt: "",
+        expiresDate: "",
+        conditions,
+        source: "Добавлено вручную",
+        sourceUrl: "",
+        createdAt: new Date().toISOString()
+      }, true);
+
+      const saved = loadJsonStorage(STORAGE_USER_CODES, []);
+      saved.unshift(newItem);
+      saveJsonStorage(STORAGE_USER_CODES, saved.slice(0, 50));
+
+      allPromos.unshift(newItem);
+      closeModal();
+      ["fStore", "fTitle", "fCode", "fCond"].forEach(id => { document.getElementById(id).value = ""; });
+      renderChips();
+      renderGrid();
+      showToast("Промокод сохранён локально");
+    });
+
+    searchEl.addEventListener("input", renderGrid);
+    typeEl.addEventListener("change", renderGrid);
+    sortEl.addEventListener("change", renderGrid);
+    window.addEventListener("resize", () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(refreshCondToggles, 120);
+    });
+
+    initTheme();
+    loadData();
+  </script>
+</body>
+</html>
