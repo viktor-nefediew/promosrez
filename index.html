@@ -1,1182 +1,683 @@
 <!DOCTYPE html>
-<html lang="ru" class="scroll-smooth">
+<html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ПромоСрез — Агрегатор промокодов</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Строгая политика безопасности: запрет сторонних скриптов и утечки данных -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <title>ПромоСрез — агрегатор промокодов</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f8;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --green: #16a34a;
+      --red: #dc2626;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
+    }
 
-    <!-- Подключение шрифта Inter с поддержкой кириллицы -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
 
-    <!-- Подключение Tailwind CSS через CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
 
-    <!-- Настройка Tailwind CSS: тёмная тема по классу и шрифт Inter -->
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-                    }
-                }
-            }
-        };
-    </script>
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
 
-    <!-- Дополнительные стили для плавных анимаций и скрытия скроллбара в чипсах -->
-    <style>
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-        @keyframes toastSlideIn {
-            from { opacity: 0; transform: translate(-50%, 16px); }
-            to { opacity: 1; transform: translate(-50%, 0); }
-        }
-        .toast-enter {
-            animation: toastSlideIn 0.22s ease-out forwards;
-        }
-    </style>
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand { display: flex; flex-direction: column; gap: 2px; }
+    .brand h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+    .updated { font-size: 0.82rem; color: var(--muted); }
+
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      flex: 1 1 260px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    .select-control {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .store-name { font-weight: 700; font-size: 0.95rem; }
+
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .badge-type { color: var(--accent); }
+
+    .card-title { font-size: 1.08rem; font-weight: 700; }
+    .card-cond {
+      font-size: 0.84rem;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .code-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px dashed var(--accent);
+      background: var(--surface-2);
+      cursor: pointer;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      font-size: 0.98rem;
+      word-break: break-all;
+      text-align: left;
+    }
+    .code-btn:hover { opacity: 0.92; }
+    .code-action {
+      font-family: inherit;
+      font-size: 0.78rem;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .card-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .votes { display: flex; align-items: center; gap: 6px; }
+    .vote-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      border-radius: 8px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .vote-btn.active-up { border-color: var(--green); color: var(--green); }
+    .vote-btn.active-down { border-color: var(--red); color: var(--red); }
+
+    .source-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .source-link:hover { text-decoration: underline; }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal h2 { font-size: 1.15rem; margin-bottom: 4px; }
+    .modal input, .modal select, .modal textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
-
-    <!-- Шапка сайта (фиксированная сверху) -->
-    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <!-- Логотип и название проекта -->
-                <a href="#" id="logoResetBtn" class="flex items-center gap-2.5 group shrink-0">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shadow-indigo-500/20 group-hover:scale-105 transition-transform">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
-                        </svg>
-                    </div>
-                    <div class="flex flex-col">
-                        <span class="text-lg font-extrabold tracking-tight leading-none text-slate-900 dark:text-white">ПромоСрез</span>
-                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">проверенные скидки</span>
-                    </div>
-                </a>
-
-                <!-- Строка живого поиска -->
-                <div class="order-3 sm:order-2 w-full sm:flex-1 sm:max-w-md lg:max-w-lg relative">
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/>
-                        </svg>
-                    </div>
-                    <input
-                        type="text"
-                        id="searchInput"
-                        placeholder="Магазин, скидка или промокод..."
-                        autocomplete="off"
-                        class="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
-                    >
-                    <!-- Кнопка очистки поиска -->
-                    <button
-                        type="button"
-                        id="clearSearchBtn"
-                        title="Очистить поиск"
-                        class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
-                    </button>
-                </div>
-
-                <!-- Правая часть шапки: переключатель темы и кнопка добавления -->
-                <div class="order-2 sm:order-3 flex items-center gap-2">
-                    <!-- Переключатель светлой/тёмной темы -->
-                    <button
-                        type="button"
-                        id="themeToggleBtn"
-                        aria-label="Переключить тему"
-                        title="Переключить светлую/тёмную тему"
-                        class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                    >
-                        <!-- Иконка солнца (для тёмной темы) -->
-                        <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
-                        </svg>
-                        <!-- Иконка луны (для светлой темы) -->
-                        <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
-                        </svg>
-                    </button>
-
-                    <!-- Кнопка открытия модального окна добавления промокода -->
-                    <button
-                        type="button"
-                        id="openAddModalBtn"
-                        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 transition-all"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-                        </svg>
-                        <span>Добавить код</span>
-                    </button>
-                </div>
-            </div>
-        </div>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>ПромоСрез</h1>
+        <span class="updated" id="updatedLabel">Загрузка базы...</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn" id="themeBtn" type="button">Тема</button>
+        <button class="btn btn-primary" id="openModalBtn" type="button">+ Добавить код</button>
+      </div>
     </header>
 
-    <!-- Основной контент -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-
-        <!-- Панель фильтров и сортировки -->
-        <section class="space-y-4 mb-6">
-            <!-- Чипсы категорий с горизонтальной прокруткой на мобильных -->
-            <div id="categoryChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                <!-- Генерируется через JavaScript -->
-            </div>
-
-            <!-- Вторая строка: фильтр по типу, сортировка и счетчик -->
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
-                <!-- Переключатель типа предложения -->
-                <div id="typeFilters" class="flex items-center gap-1.5 flex-wrap">
-                    <!-- Генерируется через JavaScript -->
-                </div>
-
-                <!-- Правая часть: счетчик и выпадающий список сортировки -->
-                <div class="flex items-center justify-between md:justify-end gap-3 shrink-0">
-                    <span id="resultsCount" class="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
-                        Найдено: 0
-                    </span>
-
-                    <div class="flex items-center gap-2">
-                        <label for="sortSelect" class="sr-only">Сортировка</label>
-                        <select
-                            id="sortSelect"
-                            class="text-xs sm:text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer transition-colors"
-                        >
-                            <option value="newest">Сначала свежие</option>
-                            <option value="rating">По рейтингу (рабочие)</option>
-                            <option value="discount">По размеру скидки</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Сетка карточек промокодов -->
-        <section id="promoGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            <!-- Карточки рендерятся динамически через JavaScript -->
-        </section>
-
-        <!-- Пустое состояние (если ничего не найдено) -->
-        <section id="emptyState" class="hidden text-center py-16 px-4">
-            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/>
-                </svg>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Ничего не нашлось</h3>
-            <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
-                Попробуйте изменить запрос или сбросить выбранные фильтры категорий и типов.
-            </p>
-            <button
-                type="button"
-                id="resetFiltersBtn"
-                class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-200 transition-colors"
-            >
-                Сбросить фильтры
-            </button>
-        </section>
-    </main>
-
-    <!-- Подвал сайта -->
-    <footer class="border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/60 mt-12">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-            <p>ПромоСрез — прототип агрегатора промокодов. Демо-данные сохраняются локально в браузере.</p>
-            <button
-                type="button"
-                id="resetDemoBtn"
-                class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium"
-            >
-                Сбросить к демо-данным
-            </button>
-        </div>
-    </footer>
-
-    <!-- Модальное окно «Добавить промокод» -->
-    <div
-        id="addModal"
-        class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modalTitle"
-    >
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <!-- Шапка модального окна -->
-            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-                <h2 id="modalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Добавить промокод</h2>
-                <button
-                    type="button"
-                    id="closeModalBtn"
-                    aria-label="Закрыть"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                >
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-
-            <!-- Форма добавления промокода -->
-            <form id="addPromoForm" class="p-6 space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="inputStore" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Магазин *</label>
-                        <input
-                            type="text"
-                            id="inputStore"
-                            required
-                            placeholder="Например, Самокат"
-                            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                        >
-                    </div>
-                    <div>
-                        <label for="inputCode" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Промокод *</label>
-                        <input
-                            type="text"
-                            id="inputCode"
-                            required
-                            placeholder="SALE500"
-                            class="w-full px-3.5 py-2.5 text-sm font-mono uppercase rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                        >
-                    </div>
-                </div>
-
-                <div>
-                    <label for="inputTitle" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Выгода (заголовок) *</label>
-                    <input
-                        type="text"
-                        id="inputTitle"
-                        required
-                        placeholder="Например, −500 ₽ от 2000 ₽ или Скидка 15%"
-                        class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                    >
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="inputCategory" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Категория</label>
-                        <select
-                            id="inputCategory"
-                            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                        >
-                            <option value="Еда и доставка">Еда и доставка</option>
-                            <option value="Маркетплейсы">Маркетплейсы</option>
-                            <option value="Техника">Техника</option>
-                            <option value="Одежда и обувь">Одежда и обувь</option>
-                            <option value="Подписки и сервисы">Подписки и сервисы</option>
-                            <option value="Аптеки и косметика">Аптеки и косметика</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="inputType" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Тип предложения</label>
-                        <select
-                            id="inputType"
-                            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                        >
-                            <option value="Для всех">Для всех</option>
-                            <option value="На первый заказ">На первый заказ</option>
-                            <option value="Бесплатная доставка">Бесплатная доставка</option>
-                            <option value="Подарок">Подарок</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div>
-                    <label for="inputExpires" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Срок действия</label>
-                    <input
-                        type="date"
-                        id="inputExpires"
-                        class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                    >
-                </div>
-
-                <div>
-                    <label for="inputConditions" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Краткие условия</label>
-                    <textarea
-                        id="inputConditions"
-                        rows="2"
-                        placeholder="Например, действует в мобильном приложении, не суммируется с другими акциями"
-                        class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none resize-none"
-                    ></textarea>
-                </div>
-
-                <!-- Кнопки действий в форме -->
-                <div class="flex items-center justify-end gap-2.5 pt-2">
-                    <button
-                        type="button"
-                        id="cancelModalBtn"
-                        class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                        Отмена
-                    </button>
-                    <button
-                        type="submit"
-                        class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 transition-all"
-                    >
-                        Опубликовать
-                    </button>
-                </div>
-            </form>
-        </div>
+    <div class="controls">
+      <input class="search-input" id="searchInput" type="search" placeholder="Поиск по магазину, коду или условиям..." maxlength="80">
+      <select class="select-control" id="typeSelect">
+        <option value="all-types">Все типы</option>
+        <option value="first">На первый заказ</option>
+        <option value="all">Для всех</option>
+        <option value="gift">Подарок</option>
+        <option value="delivery">Бесплатная доставка</option>
+      </select>
+      <select class="select-control" id="sortSelect">
+        <option value="newest">Сначала свежие</option>
+        <option value="rating">По рейтингу</option>
+      </select>
     </div>
 
-    <!-- Контейнер для всплывающих уведомлений (тостов) -->
-    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-max max-w-[92vw]"></div>
-
-    <!-- Основная логика приложения -->
-    <script>
-        (function () {
-            'use strict';
-
-            // Ключи для хранения данных в localStorage
-            const STORAGE_KEY_PROMOS = 'promosrez_promos_v1';
-            const STORAGE_KEY_VOTES = 'promosrez_votes_v1';
-            const STORAGE_KEY_THEME = 'promosrez_theme_v1';
-
-            // Список категорий для фильтрации
-            const CATEGORIES = [
-                'Все',
-                'Еда и доставка',
-                'Маркетплейсы',
-                'Техника',
-                'Одежда и обувь',
-                'Подписки и сервисы',
-                'Аптеки и косметика'
-            ];
-
-            // Список типов предложений для фильтрации
-            const TYPES = [
-                'Все',
-                'На первый заказ',
-                'Для всех',
-                'Бесплатная доставка',
-                'Подарок'
-            ];
-
-            // Палитра цветов для монограмм магазинов
-            const STORE_COLORS = [
-                'bg-amber-500', 'bg-rose-500', 'bg-emerald-600', 'bg-orange-500',
-                'bg-yellow-500', 'bg-blue-600', 'bg-indigo-600', 'bg-red-600',
-                'bg-slate-800', 'bg-violet-600', 'bg-lime-600', 'bg-teal-600'
-            ];
-
-            // Стартовые демо-данные (12 карточек-заглушек)
-            const DEFAULT_PROMOS = [
-                {
-                    id: 'p1',
-                    store: 'Яндекс Еда',
-                    color: 'bg-amber-400 text-slate-950',
-                    category: 'Еда и доставка',
-                    type: 'На первый заказ',
-                    title: '−400 ₽ от 900 ₽',
-                    conditions: 'Действует на первый заказ из ресторанов и магазинов в приложении.',
-                    code: 'EDA400NEW',
-                    expiresAt: '31.12.2026',
-                    likes: 47,
-                    dislikes: 3,
-                    verifiedText: 'проверено 40 мин назад',
-                    createdAt: Date.now() - 1000 * 60 * 40,
-                    discountScore: 44
-                },
-                {
-                    id: 'p2',
-                    store: 'Самокат',
-                    color: 'bg-rose-500 text-white',
-                    category: 'Еда и доставка',
-                    type: 'Для всех',
-                    title: 'Скидка 15% от 1500 ₽',
-                    conditions: 'На все продукты и товары для дома, кроме товаров со значком «Фикс».',
-                    code: 'SAMO15DEC',
-                    expiresAt: '28.12.2026',
-                    likes: 62,
-                    dislikes: 5,
-                    verifiedText: 'проверено 1 ч назад',
-                    createdAt: Date.now() - 1000 * 60 * 60,
-                    discountScore: 15
-                },
-                {
-                    id: 'p3',
-                    store: 'ВкусВилл',
-                    color: 'bg-emerald-600 text-white',
-                    category: 'Еда и доставка',
-                    type: 'На первый заказ',
-                    title: '−200 ₽ от 1000 ₽',
-                    conditions: 'Бесплатная доставка включена. Только для новых онлайн-покупателей.',
-                    code: 'VV200START',
-                    expiresAt: '15.01.2027',
-                    likes: 31,
-                    dislikes: 2,
-                    verifiedText: 'проверено 2 ч назад',
-                    createdAt: Date.now() - 1000 * 60 * 120,
-                    discountScore: 20
-                },
-                {
-                    id: 'p4',
-                    store: 'Додо Пицца',
-                    color: 'bg-orange-500 text-white',
-                    category: 'Еда и доставка',
-                    type: 'Подарок',
-                    title: 'Пепперони 25 см в подарок',
-                    conditions: 'При заказе на доставку или в зале от 1299 ₽. Не суммируется с комбо.',
-                    code: 'DODOFREE25',
-                    expiresAt: '31.12.2026',
-                    likes: 88,
-                    dislikes: 6,
-                    verifiedText: 'проверено 35 мин назад',
-                    createdAt: Date.now() - 1000 * 60 * 35,
-                    discountScore: 35
-                },
-                {
-                    id: 'p5',
-                    store: 'Яндекс Маркет',
-                    color: 'bg-yellow-400 text-slate-950',
-                    category: 'Маркетплейсы',
-                    type: 'Для всех',
-                    title: '−500 ₽ от 2500 ₽',
-                    conditions: 'Работает на категорию товаров для дома, электроники и красоты.',
-                    code: 'MARKET500',
-                    expiresAt: '30.12.2026',
-                    likes: 54,
-                    dislikes: 9,
-                    verifiedText: 'проверено 3 ч назад',
-                    createdAt: Date.now() - 1000 * 60 * 180,
-                    discountScore: 20
-                },
-                {
-                    id: 'p6',
-                    store: 'Ozon',
-                    color: 'bg-blue-600 text-white',
-                    category: 'Маркетплейсы',
-                    type: 'Бесплатная доставка',
-                    title: 'Бесплатная курьерская доставка',
-                    conditions: 'При заказе от 1999 ₽. Действует для заказов со склада Ozon.',
-                    code: 'OZONDELIV',
-                    expiresAt: '10.01.2027',
-                    likes: 29,
-                    dislikes: 4,
-                    verifiedText: 'проверено 5 ч назад',
-                    createdAt: Date.now() - 1000 * 60 * 300,
-                    discountScore: 12
-                },
-                {
-                    id: 'p7',
-                    store: 'DNS',
-                    color: 'bg-orange-600 text-white',
-                    category: 'Техника',
-                    type: 'Для всех',
-                    title: 'Скидка 10% на периферию',
-                    conditions: 'Клавиатуры, мыши, наушники и коврики при оплате онлайн.',
-                    code: 'DNSGEAR10',
-                    expiresAt: '31.12.2026',
-                    likes: 19,
-                    dislikes: 3,
-                    verifiedText: 'проверено 4 ч назад',
-                    createdAt: Date.now() - 1000 * 60 * 240,
-                    discountScore: 10
-                },
-                {
-                    id: 'p8',
-                    store: 'М.Видео',
-                    color: 'bg-red-600 text-white',
-                    category: 'Техника',
-                    type: 'Для всех',
-                    title: '−2000 ₽ от 15 000 ₽',
-                    conditions: 'На крупную и мелкую бытовую технику, кроме стоп-листа брендов.',
-                    code: 'MVID2000',
-                    expiresAt: '05.01.2027',
-                    likes: 34,
-                    dislikes: 7,
-                    verifiedText: 'проверено 6 ч назад',
-                    createdAt: Date.now() - 1000 * 60 * 360,
-                    discountScore: 13
-                },
-                {
-                    id: 'p9',
-                    store: 'Lamoda',
-                    color: 'bg-slate-900 dark:bg-slate-700 text-white',
-                    category: 'Одежда и обувь',
-                    type: 'Для всех',
-                    title: 'Доп. скидка 20% на зимнюю коллекцию',
-                    conditions: 'Суммируется с базовой распродажей до 50% на выделенный каталог.',
-                    code: 'WINTER20',
-                    expiresAt: '15.01.2027',
-                    likes: 41,
-                    dislikes: 2,
-                    verifiedText: 'проверено 2 ч назад',
-                    createdAt: Date.now() - 1000 * 60 * 110,
-                    discountScore: 20
-                },
-                {
-                    id: 'p10',
-                    store: 'Кинопоиск',
-                    color: 'bg-indigo-600 text-white',
-                    category: 'Подписки и сервисы',
-                    type: 'Подарок',
-                    title: '60 дней Яндекс Плюс бесплатно',
-                    conditions: 'Для новых пользователей или аккаунтов без активной подписки более 90 дней.',
-                    code: 'KINO60FREE',
-                    expiresAt: '31.01.2027',
-                    likes: 112,
-                    dislikes: 8,
-                    verifiedText: 'проверено 15 мин назад',
-                    createdAt: Date.now() - 1000 * 60 * 15,
-                    discountScore: 100
-                },
-                {
-                    id: 'p11',
-                    store: 'Золотое Яблоко',
-                    color: 'bg-lime-500 text-slate-950',
-                    category: 'Аптеки и косметика',
-                    type: 'Для всех',
-                    title: '−1000 ₽ от 5000 ₽',
-                    conditions: 'Действует на уходовую и декоративную косметику в приложении.',
-                    code: 'APPLE1000',
-                    expiresAt: '31.12.2026',
-                    likes: 75,
-                    dislikes: 4,
-                    verifiedText: 'проверено 50 мин назад',
-                    createdAt: Date.now() - 1000 * 60 * 50,
-                    discountScore: 20
-                },
-                {
-                    id: 'p12',
-                    store: 'Еаптека',
-                    color: 'bg-teal-600 text-white',
-                    category: 'Аптеки и косметика',
-                    type: 'Бесплатная доставка',
-                    title: '−300 ₽ от 1800 ₽ + доставка 0 ₽',
-                    conditions: 'На витамины, косметику и безрецептурные препараты.',
-                    code: 'HEALTH300',
-                    expiresAt: '20.01.2027',
-                    likes: 26,
-                    dislikes: 1,
-                    verifiedText: 'проверено 3 ч назад',
-                    createdAt: Date.now() - 1000 * 60 * 190,
-                    discountScore: 17
-                }
-            ];
-
-            // Состояние приложения
-            const state = {
-                promos: loadPromos(),
-                votes: loadVotes(), // { [id]: 'like' | 'dislike' }
-                search: '',
-                category: 'Все',
-                type: 'Все',
-                sort: 'newest'
-            };
-
-            // Ссылки на элементы DOM
-            const els = {
-                searchInput: document.getElementById('searchInput'),
-                clearSearchBtn: document.getElementById('clearSearchBtn'),
-                categoryChips: document.getElementById('categoryChips'),
-                typeFilters: document.getElementById('typeFilters'),
-                sortSelect: document.getElementById('sortSelect'),
-                resultsCount: document.getElementById('resultsCount'),
-                promoGrid: document.getElementById('promoGrid'),
-                emptyState: document.getElementById('emptyState'),
-                resetFiltersBtn: document.getElementById('resetFiltersBtn'),
-                resetDemoBtn: document.getElementById('resetDemoBtn'),
-                logoResetBtn: document.getElementById('logoResetBtn'),
-                themeToggleBtn: document.getElementById('themeToggleBtn'),
-                openAddModalBtn: document.getElementById('openAddModalBtn'),
-                addModal: document.getElementById('addModal'),
-                closeModalBtn: document.getElementById('closeModalBtn'),
-                cancelModalBtn: document.getElementById('cancelModalBtn'),
-                addPromoForm: document.getElementById('addPromoForm'),
-                toastContainer: document.getElementById('toastContainer')
-            };
-
-            // Загрузка промокодов из localStorage с защитой от ошибок
-            function loadPromos() {
-                try {
-                    const saved = localStorage.getItem(STORAGE_KEY_PROMOS);
-                    if (saved) {
-                        const parsed = JSON.parse(saved);
-                        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-                    }
-                } catch (e) {
-                    console.warn('Не удалось загрузить промокоды из localStorage:', e);
-                }
-                return JSON.parse(JSON.stringify(DEFAULT_PROMOS));
-            }
-
-            // Сохранение промокодов в localStorage
-            function savePromos() {
-                try {
-                    localStorage.setItem(STORAGE_KEY_PROMOS, JSON.stringify(state.promos));
-                } catch (e) {
-                    console.warn('Не удалось сохранить промокоды:', e);
-                }
-            }
-
-            // Загрузка голосов пользователя из localStorage
-            function loadVotes() {
-                try {
-                    const saved = localStorage.getItem(STORAGE_KEY_VOTES);
-                    return saved ? JSON.parse(saved) : {};
-                } catch (e) {
-                    return {};
-                }
-            }
-
-            // Сохранение голосов пользователя
-            function saveVotes() {
-                try {
-                    localStorage.setItem(STORAGE_KEY_VOTES, JSON.stringify(state.votes));
-                } catch (e) {
-                    console.warn('Не удалось сохранить голоса:', e);
-                }
-            }
-
-            // Инициализация светлой/тёмной темы
-            function initTheme() {
-                const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
-                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                    document.documentElement.classList.add('dark');
-                }
-            }
-
-            // Переключение темы
-            function toggleTheme() {
-                const isDark = document.documentElement.classList.toggle('dark');
-                localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
-            }
-
-            // Экранирование HTML для безопасного рендера пользовательского ввода
-            function escapeHtml(str) {
-                return String(str)
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#39;');
-            }
-
-            // Получение инициалов (монограммы) магазина
-            function getMonogram(storeName) {
-                const words = storeName.trim().split(/\s+/);
-                if (words.length >= 2) {
-                    return (words[0][0] + words[1][0]).toUpperCase();
-                }
-                return storeName.trim().slice(0, 2).toUpperCase();
-            }
-
-            // Определение стилей бейджа по типу предложения
-            function getTypeBadgeClasses(type) {
-                switch (type) {
-                    case 'На первый заказ':
-                        return 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300';
-                    case 'Для всех':
-                        return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300';
-                    case 'Бесплатная доставка':
-                        return 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300';
-                    case 'Подарок':
-                        return 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/15 dark:text-fuchsia-300';
-                    default:
-                        return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
-                }
-            }
-
-            // Расчет процента работоспособности промокода
-            function getSuccessRate(promo) {
-                const total = promo.likes + promo.dislikes;
-                if (total === 0) return 100;
-                return Math.round((promo.likes / total) * 100);
-            }
-
-            // Копирование текста в буфер обмена (надежный способ для iframe и обычных браузеров)
-            function copyToClipboard(text) {
-                const textarea = document.createElement('textarea');
-                textarea.value = text;
-                textarea.setAttribute('readonly', '');
-                textarea.style.position = 'fixed';
-                textarea.style.top = '-9999px';
-                document.body.appendChild(textarea);
-                textarea.select();
-                let ok = false;
-                try {
-                    ok = document.execCommand('copy');
-                } catch (e) {
-                    ok = false;
-                }
-                document.body.removeChild(textarea);
-                return ok;
-            }
-
-            // Показ всплывающего уведомления (тоста)
-            function showToast(message) {
-                const toast = document.createElement('div');
-                toast.className = 'toast-enter pointer-events-auto px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-medium shadow-lg flex items-center gap-2';
-                toast.innerHTML = `
-                    <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                    </svg>
-                    <span>${escapeHtml(message)}</span>
-                `;
-                els.toastContainer.appendChild(toast);
-
-                setTimeout(() => {
-                    toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
-                    toast.style.opacity = '0';
-                    toast.style.transform = 'translateY(8px)';
-                    setTimeout(() => toast.remove(), 220);
-                }, 2200);
-            }
-
-            // Рендер чипсов категорий
-            function renderCategories() {
-                els.categoryChips.innerHTML = CATEGORIES.map(cat => {
-                    const active = state.category === cat;
-                    const classes = active
-                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
-                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700';
-                    return `
-                        <button
-                            type="button"
-                            data-category="${escapeHtml(cat)}"
-                            class="shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${classes}"
-                        >
-                            ${escapeHtml(cat)}
-                        </button>
-                    `;
-                }).join('');
-            }
-
-            // Рендер фильтров по типу
-            function renderTypeFilters() {
-                els.typeFilters.innerHTML = TYPES.map(type => {
-                    const active = state.type === type;
-                    const classes = active
-                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20'
-                        : 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
-                    return `
-                        <button
-                            type="button"
-                            data-type="${escapeHtml(type)}"
-                            class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${classes}"
-                        >
-                            ${escapeHtml(type)}
-                        </button>
-                    `;
-                }).join('');
-            }
-
-            // Фильтрация и сортировка списка промокодов
-            function getFilteredPromos() {
-                const q = state.search.trim().toLowerCase();
-                let list = state.promos.filter(p => {
-                    const matchCategory = state.category === 'Все' || p.category === state.category;
-                    const matchType = state.type === 'Все' || p.type === state.type;
-                    const matchSearch = !q ||
-                        p.store.toLowerCase().includes(q) ||
-                        p.title.toLowerCase().includes(q) ||
-                        p.conditions.toLowerCase().includes(q) ||
-                        p.code.toLowerCase().includes(q);
-                    return matchCategory && matchType && matchSearch;
-                });
-
-                // Сортировка по выбранному критерию
-                list.sort((a, b) => {
-                    if (state.sort === 'rating') {
-                        return getSuccessRate(b) - getSuccessRate(a) || b.likes - a.likes;
-                    }
-                    if (state.sort === 'discount') {
-                        return (b.discountScore || 0) - (a.discountScore || 0);
-                    }
-                    return b.createdAt - a.createdAt;
-                });
-
-                return list;
-            }
-
-            // Рендер сетки карточек промокодов
-            function renderCards() {
-                const items = getFilteredPromos();
-                els.resultsCount.textContent = `Найдено: ${items.length}`;
-
-                if (items.length === 0) {
-                    els.promoGrid.innerHTML = '';
-                    els.emptyState.classList.remove('hidden');
-                    return;
-                }
-
-                els.emptyState.classList.add('hidden');
-
-                els.promoGrid.innerHTML = items.map(promo => {
-                    const rate = getSuccessRate(promo);
-                    const userVote = state.votes[promo.id];
-                    const rateColor = rate >= 80
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : rate >= 50
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-rose-600 dark:text-rose-400';
-
-                    const likeBtnClass = userVote === 'like'
-                        ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40'
-                        : 'bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-emerald-50 dark:hover:bg-emerald-500/10';
-
-                    const dislikeBtnClass = userVote === 'dislike'
-                        ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/40'
-                        : 'bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-500/10';
-
-                    return `
-                        <article class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-sm hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-                            <div>
-                                <!-- Верхняя строка: магазин и бейдж типа -->
-                                <div class="flex items-start justify-between gap-3 mb-3.5">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        <div class="w-10 h-10 rounded-xl ${promo.color || 'bg-indigo-600 text-white'} flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
-                                            ${escapeHtml(getMonogram(promo.store))}
-                                        </div>
-                                        <div class="min-w-0">
-                                            <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(promo.store)}</h3>
-                                            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${escapeHtml(promo.category)}</span>
-                                        </div>
-                                    </div>
-                                    <span class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold ${getTypeBadgeClasses(promo.type)}">
-                                        ${escapeHtml(promo.type)}
-                                    </span>
-                                </div>
-
-                                <!-- Заголовок выгоды и условия -->
-                                <div class="mb-4">
-                                    <p class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-snug mb-1.5">
-                                        ${escapeHtml(promo.title)}
-                                    </p>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                                        ${escapeHtml(promo.conditions || 'Подробные условия уточняйте в корзине магазина.')}
-                                    </p>
-                                </div>
-
-                                <!-- Интерактивный блок копирования промокода -->
-                                <button
-                                    type="button"
-                                    data-action="copy"
-                                    data-id="${escapeHtml(promo.id)}"
-                                    data-code="${escapeHtml(promo.code)}"
-                                    class="w-full group flex items-center justify-between gap-2 px-3.5 py-2.5 mb-4 rounded-xl border-2 border-dashed border-indigo-300 dark:border-indigo-500/50 bg-indigo-50/60 dark:bg-indigo-500/10 hover:bg-indigo-100/70 dark:hover:bg-indigo-500/20 active:scale-[0.99] transition-all text-left"
-                                >
-                                    <span class="font-mono font-bold text-sm tracking-wider text-indigo-700 dark:text-indigo-300 truncate">
-                                        ${escapeHtml(promo.code)}
-                                    </span>
-                                    <span class="copy-label shrink-0 px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-semibold group-hover:bg-indigo-700 transition-colors">
-                                        Копировать
-                                    </span>
-                                </button>
-                            </div>
-
-                            <div>
-                                <!-- Блок проверки работоспособности -->
-                                <div class="flex items-center justify-between gap-2 pb-3.5 mb-3 border-b border-slate-100 dark:border-slate-800">
-                                    <div class="flex items-center gap-1.5">
-                                        <button
-                                            type="button"
-                                            data-action="vote"
-                                            data-vote="like"
-                                            data-id="${escapeHtml(promo.id)}"
-                                            title="Промокод сработал"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors ${likeBtnClass}"
-                                        >
-                                            <span>👍</span>
-                                            <span>${promo.likes}</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            data-action="vote"
-                                            data-vote="dislike"
-                                            data-id="${escapeHtml(promo.id)}"
-                                            title="Промокод не сработал"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors ${dislikeBtnClass}"
-                                        >
-                                            <span>👎</span>
-                                            <span>${promo.dislikes}</span>
-                                        </button>
-                                    </div>
-                                    <div class="text-right">
-                                        <div class="text-xs font-bold ${rateColor}">${rate}% работает</div>
-                                        <div class="text-[10px] text-slate-400 dark:text-slate-500">${escapeHtml(promo.verifiedText)}</div>
-                                    </div>
-                                </div>
-
-                                <!-- Подвал карточки: срок действия и кнопки действий -->
-                                <div class="flex items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500">
-                                    <span>до ${escapeHtml(promo.expiresAt || 'бессрочно')}</span>
-                                    <div class="flex items-center gap-3">
-                                        <button
-                                            type="button"
-                                            data-action="share"
-                                            data-id="${escapeHtml(promo.id)}"
-                                            class="hover:text-slate-700 dark:hover:text-slate-200 font-medium transition-colors"
-                                        >
-                                            Поделиться
-                                        </button>
-                                        <button
-                                            type="button"
-                                            data-action="report"
-                                            data-id="${escapeHtml(promo.id)}"
-                                            class="hover:text-rose-600 dark:hover:text-rose-400 font-medium transition-colors"
-                                        >
-                                            Пожаловаться
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
-                    `;
-                }).join('');
-            }
-
-            // Обработка голосования «сработал / не сработал» с переключением голоса
-            function handleVote(promoId, voteType) {
-                const promo = state.promos.find(p => p.id === promoId);
-                if (!promo) return;
-
-                const prevVote = state.votes[promoId];
-
-                if (prevVote === voteType) {
-                    // Повторный клик снимает голос
-                    if (voteType === 'like') promo.likes = Math.max(0, promo.likes - 1);
-                    if (voteType === 'dislike') promo.dislikes = Math.max(0, promo.dislikes - 1);
-                    delete state.votes[promoId];
-                } else {
-                    // Если был другой голос — убираем его
-                    if (prevVote === 'like') promo.likes = Math.max(0, promo.likes - 1);
-                    if (prevVote === 'dislike') promo.dislikes = Math.max(0, promo.dislikes - 1);
-
-                    // Добавляем новый голос
-                    if (voteType === 'like') promo.likes += 1;
-                    if (voteType === 'dislike') promo.dislikes += 1;
-                    state.votes[promoId] = voteType;
-                    promo.verifiedText = 'проверено только что';
-                }
-
-                savePromos();
-                saveVotes();
-                renderCards();
-            }
-
-            // Открытие и закрытие модального окна добавления
-            function openModal() {
-                els.addModal.classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-                document.getElementById('inputStore').focus();
-            }
-
-            function closeModal() {
-                els.addModal.classList.add('hidden');
-                document.body.style.overflow = '';
-            }
-
-            // Оценка числового веса скидки для сортировки
-            function estimateDiscountScore(title) {
-                const percentMatch = title.match(/(\d+)\s*%/);
-                if (percentMatch) return parseInt(percentMatch[1], 10);
-                const rubMatch = title.match(/(\d[\d\s]*)\s*₽/);
-                if (rubMatch) {
-                    const rub = parseInt(rubMatch[1].replace(/\s/g, ''), 10);
-                    return Math.min(90, Math.max(5, Math.round(rub / 50)));
-                }
-                return 15;
-            }
-
-            // Форматирование даты из input[type="date"] в ДД.ММ.ГГГГ
-            function formatDateInput(dateStr) {
-                if (!dateStr) return '31.12.2026';
-                const parts = dateStr.split('-');
-                if (parts.length !== 3) return dateStr;
-                return `${parts[2]}.${parts[1]}.${parts[0]}`;
-            }
-
-            // Привязка всех обработчиков событий
-            function bindEvents() {
-                // Живой поиск
-                els.searchInput.addEventListener('input', (e) => {
-                    state.search = e.target.value;
-                    els.clearSearchBtn.classList.toggle('hidden', state.search.length === 0);
-                    renderCards();
-                });
-
-                els.clearSearchBtn.addEventListener('click', () => {
-                    state.search = '';
-                    els.searchInput.value = '';
-                    els.clearSearchBtn.classList.add('hidden');
-                    els.searchInput.focus();
-                    renderCards();
-                });
-
-                // Клик по чипсам категорий
-                els.categoryChips.addEventListener('click', (e) => {
-                    const btn = e.target.closest('button[data-category]');
-                    if (!btn) return;
-                    state.category = btn.dataset.category;
-                    renderCategories();
-                    renderCards();
-                });
-
-                // Клик по фильтрам типов
-                els.typeFilters.addEventListener('click', (e) => {
-                    const btn = e.target.closest('button[data-type]');
-                    if (!btn) return;
-                    state.type = btn.dataset.type;
-                    renderTypeFilters();
-                    renderCards();
-                });
-
-                // Изменение сортировки
-                els.sortSelect.addEventListener('change', (e) => {
-                    state.sort = e.target.value;
-                    renderCards();
-                });
-
-                // Делегирование кликов внутри сетки карточек
-                els.promoGrid.addEventListener('click', (e) => {
-                    const actionEl = e.target.closest('[data-action]');
-                    if (!actionEl) return;
-
-                    const action = actionEl.dataset.action;
-                    const id = actionEl.dataset.id;
-
-                    if (action === 'copy') {
-                        const code = actionEl.dataset.code;
-                        copyToClipboard(code);
-                        showToast(`Промокод ${code} скопирован`);
-
-                        const label = actionEl.querySelector('.copy-label');
-                        if (label) {
-                            label.textContent = 'Скопировано ✓';
-                            label.classList.remove('bg-indigo-600', 'group-hover:bg-indigo-700');
-                            label.classList.add('bg-emerald-600');
-                            setTimeout(() => {
-                                label.textContent = 'Копировать';
-                                label.classList.remove('bg-emerald-600');
-                                label.classList.add('bg-indigo-600', 'group-hover:bg-indigo-700');
-                            }, 2000);
-                        }
-                    } else if (action === 'vote') {
-                        handleVote(id, actionEl.dataset.vote);
-                    } else if (action === 'share') {
-                        const promo = state.promos.find(p => p.id === id);
-                        if (promo) {
-                            const shareText = `${promo.store}: ${promo.title} — промокод ${promo.code}`;
-                            copyToClipboard(shareText);
-                            showToast('Текст предложения скопирован');
-                        }
-                    } else if (action === 'report') {
-                        showToast('Спасибо! Жалоба отправлена на проверку (демо)');
-                    }
-                });
-
-                // Сброс фильтров
-                function resetAllFilters() {
-                    state.search = '';
-                    state.category = 'Все';
-                    state.type = 'Все';
-                    state.sort = 'newest';
-                    els.searchInput.value = '';
-                    els.clearSearchBtn.classList.add('hidden');
-                    els.sortSelect.value = 'newest';
-                    renderCategories();
-                    renderTypeFilters();
-                    renderCards();
-                }
-
-                els.resetFiltersBtn.addEventListener('click', resetAllFilters);
-                els.logoResetBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    resetAllFilters();
-                });
-
-                // Сброс к стартовым демо-данным
-                els.resetDemoBtn.addEventListener('click', () => {
-                    state.promos = JSON.parse(JSON.stringify(DEFAULT_PROMOS));
-                    state.votes = {};
-                    localStorage.removeItem(STORAGE_KEY_PROMOS);
-                    localStorage.removeItem(STORAGE_KEY_VOTES);
-                    resetAllFilters();
-                    showToast('Демо-данные восстановлены');
-                });
-
-                // Переключатель темы
-                els.themeToggleBtn.addEventListener('click', toggleTheme);
-
-                // Модальное окно добавления промокода
-                els.openAddModalBtn.addEventListener('click', openModal);
-                els.closeModalBtn.addEventListener('click', closeModal);
-                els.cancelModalBtn.addEventListener('click', closeModal);
-                els.addModal.addEventListener('click', (e) => {
-                    if (e.target === els.addModal) closeModal();
-                });
-                document.addEventListener('keydown', (e) => {
-                    if (e.key === 'Escape' && !els.addModal.classList.contains('hidden')) {
-                        closeModal();
-                    }
-                });
-
-                // Отправка формы добавления нового промокода
-                els.addPromoForm.addEventListener('submit', (e) => {
-                    e.preventDefault();
-
-                    const store = document.getElementById('inputStore').value.trim();
-                    const code = document.getElementById('inputCode').value.trim().toUpperCase();
-                    const title = document.getElementById('inputTitle').value.trim();
-                    const category = document.getElementById('inputCategory').value;
-                    const type = document.getElementById('inputType').value;
-                    const expiresRaw = document.getElementById('inputExpires').value;
-                    const conditions = document.getElementById('inputConditions').value.trim();
-
-                    if (!store || !code || !title) return;
-
-                    const randomColor = STORE_COLORS[Math.floor(Math.random() * STORE_COLORS.length)] + ' text-white';
-
-                    const newPromo = {
-                        id: 'u_' + Date.now(),
-                        store,
-                        color: randomColor,
-                        category,
-                        type,
-                        title,
-                        conditions: conditions || 'Условия уточняйте при оформлении заказа.',
-                        code,
-                        expiresAt: formatDateInput(expiresRaw),
-                        likes: 1,
-                        dislikes: 0,
-                        verifiedText: 'добавлено только что',
-                        createdAt: Date.now(),
-                        discountScore: estimateDiscountScore(title)
-                    };
-
-                    state.promos.unshift(newPromo);
-                    savePromos();
-                    els.addPromoForm.reset();
-                    closeModal();
-                    renderCards();
-                    showToast(`Промокод ${code} добавлен!`);
-                });
-            }
-
-            // Первичный запуск приложения
-            initTheme();
-            renderCategories();
-            renderTypeFilters();
-            renderCards();
-            bindEvents();
-        })();
-    </script>
+    <div class="chips" id="categoryChips"></div>
+    <main class="grid" id="promoGrid"></main>
+  </div>
+
+  <!-- Модальное окно локального добавления промокода -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>Добавить свой промокод (локально)</h2>
+      <input id="fStore" type="text" placeholder="Магазин (например, Самокат)" maxlength="40" required>
+      <input id="fTitle" type="text" placeholder="Выгода (например, -300 ₽ от 1500 ₽)" maxlength="70" required>
+      <input id="fCode" type="text" placeholder="Промокод (например, SALE300)" maxlength="24" required>
+      <select id="fCategory">
+        <option value="Еда и доставка">Еда и доставка</option>
+        <option value="Маркетплейсы">Маркетплейсы</option>
+        <option value="Косметика и аптеки">Косметика и аптеки</option>
+        <option value="Техника">Техника</option>
+        <option value="Подписки и сервисы">Подписки и сервисы</option>
+        <option value="Одежда и обувь">Одежда и обувь</option>
+        <option value="Путешествия и авто">Путешествия и авто</option>
+        <option value="Другое">Другое</option>
+      </select>
+      <select id="fType">
+        <option value="all">Для всех</option>
+        <option value="first">На первый заказ</option>
+        <option value="gift">Подарок</option>
+        <option value="delivery">Бесплатная доставка</option>
+      </select>
+      <textarea id="fCond" rows="2" placeholder="Короткие условия (необязательно)" maxlength="180"></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="closeModalBtn" type="button">Отмена</button>
+        <button class="btn btn-primary" id="saveCodeBtn" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Скопировано</div>
+
+  <script>
+    "use strict";
+
+    // Ключи для локального хранения голосов, темы и пользовательских кодов
+    const STORAGE_VOTES = "promosrez_votes_v1";
+    const STORAGE_USER_CODES = "promosrez_user_codes_v1";
+    const STORAGE_THEME = "promosrez_theme_v1";
+
+    const TYPE_LABELS = {
+      first: "На первый заказ",
+      all: "Для всех",
+      gift: "Подарок",
+      delivery: "Доставка"
+    };
+
+    let allPromos = [];
+    let selectedCategory = "Все";
+    let votes = loadJsonStorage(STORAGE_VOTES, {});
+
+    const gridEl = document.getElementById("promoGrid");
+    const chipsEl = document.getElementById("categoryChips");
+    const updatedEl = document.getElementById("updatedLabel");
+    const searchEl = document.getElementById("searchInput");
+    const typeEl = document.getElementById("typeSelect");
+    const sortEl = document.getElementById("sortSelect");
+    const toastEl = document.getElementById("toast");
+
+    // Безопасное чтение JSON из localStorage
+    function loadJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    // Разрешаем только безопасные HTTPS-ссылки на Telegram
+    function isSafeTelegramUrl(url) {
+      return typeof url === "string" && /^https:\/\/t\.me\/[A-Za-z0-9_]+(\/\d+)?$/.test(url);
+    }
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function formatRelativeDate(iso) {
+      const ts = Date.parse(iso);
+      if (Number.isNaN(ts)) return "";
+      const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+      if (diffMin < 60) return diffMin + " мин назад";
+      const diffH = Math.floor(diffMin / 60);
+      if (diffH < 24) return diffH + " ч назад";
+      return Math.floor(diffH / 24) + " дн назад";
+    }
+
+    async function copyCode(code, labelEl) {
+      try {
+        await navigator.clipboard.writeText(code);
+      } catch {
+        const tmp = document.createElement("textarea");
+        tmp.value = code;
+        tmp.style.position = "fixed";
+        tmp.style.opacity = "0";
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        document.body.removeChild(tmp);
+      }
+      labelEl.textContent = "Скопировано ✓";
+      showToast("Код скопирован: " + code);
+      setTimeout(() => { labelEl.textContent = "Копировать"; }, 1800);
+    }
+
+    function getVoteScore(id) {
+      const v = votes[id];
+      return v === "up" ? 1 : v === "down" ? -1 : 0;
+    }
+
+    function renderChips() {
+      const cats = ["Все", ...new Set(allPromos.map(p => p.category || "Другое"))];
+      chipsEl.textContent = "";
+      cats.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (cat === selectedCategory ? " active" : "");
+        btn.textContent = cat;
+        btn.addEventListener("click", () => {
+          selectedCategory = cat;
+          renderChips();
+          renderGrid();
+        });
+        chipsEl.appendChild(btn);
+      });
+    }
+
+    // Полностью безопасный рендер карточек без innerHTML
+    function renderGrid() {
+      const q = searchEl.value.trim().toLowerCase();
+      const typeFilter = typeEl.value;
+      const sortMode = sortEl.value;
+
+      let filtered = allPromos.filter(item => {
+        if (selectedCategory !== "Все" && item.category !== selectedCategory) return false;
+        if (typeFilter !== "all-types" && item.type !== typeFilter) return false;
+        if (q) {
+          const hay = (item.store + " " + item.title + " " + item.code + " " + item.conditions).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (sortMode === "rating") {
+        filtered = [...filtered].sort((a, b) => getVoteScore(b.id) - getVoteScore(a.id));
+      } else {
+        filtered = [...filtered].sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+      }
+
+      gridEl.textContent = "";
+
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = allPromos.length === 0
+          ? "База promos.json пока пуста. Запусти workflow «Обновление промокодов» во вкладке Actions на GitHub."
+          : "По выбранным фильтрам ничего не найдено.";
+        gridEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const top = document.createElement("div");
+        top.className = "card-top";
+
+        const store = document.createElement("span");
+        store.className = "store-name";
+        store.textContent = item.store;
+
+        const badges = document.createElement("div");
+        badges.className = "badges";
+
+        const catBadge = document.createElement("span");
+        catBadge.className = "badge";
+        catBadge.textContent = item.category;
+
+        const typeBadge = document.createElement("span");
+        typeBadge.className = "badge badge-type";
+        typeBadge.textContent = TYPE_LABELS[item.type] || "Для всех";
+
+        badges.append(catBadge, typeBadge);
+        top.append(store, badges);
+
+        const title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = item.title;
+
+        const cond = document.createElement("div");
+        cond.className = "card-cond";
+        cond.textContent = (item.expiresAt ? item.expiresAt + " • " : "") + (item.conditions || "");
+
+        const codeBtn = document.createElement("button");
+        codeBtn.type = "button";
+        codeBtn.className = "code-btn";
+
+        const codeText = document.createElement("span");
+        codeText.textContent = item.code;
+
+        const codeAction = document.createElement("span");
+        codeAction.className = "code-action";
+        codeAction.textContent = "Копировать";
+
+        codeBtn.append(codeText, codeAction);
+        codeBtn.addEventListener("click", () => copyCode(item.code, codeAction));
+
+        const footer = document.createElement("div");
+        footer.className = "card-footer";
+
+        const votesWrap = document.createElement("div");
+        votesWrap.className = "votes";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "vote-btn" + (votes[item.id] === "up" ? " active-up" : "");
+        upBtn.textContent = "👍 Работает";
+        upBtn.addEventListener("click", () => {
+          votes[item.id] = votes[item.id] === "up" ? null : "up";
+          localStorage.setItem(STORAGE_VOTES, JSON.stringify(votes));
+          renderGrid();
+        });
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "vote-btn" + (votes[item.id] === "down" ? " active-down" : "");
+        downBtn.textContent = "👎";
+        downBtn.addEventListener("click", () => {
+          votes[item.id] = votes[item.id] === "down" ? null : "down";
+          localStorage.setItem(STORAGE_VOTES, JSON.stringify(votes));
+          renderGrid();
+        });
+
+        votesWrap.append(upBtn, downBtn);
+
+        const meta = document.createElement("span");
+        const rel = formatRelativeDate(item.createdAt);
+        if (isSafeTelegramUrl(item.sourceUrl)) {
+          const link = document.createElement("a");
+          link.className = "source-link";
+          link.href = item.sourceUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = item.source || "Источник";
+          meta.append(link, rel ? " • " + rel : "");
+        } else {
+          meta.textContent = (item.source || "Локально") + (rel ? " • " + rel : "");
+        }
+
+        footer.append(votesWrap, meta);
+        card.append(top, title, cond, codeBtn, footer);
+        gridEl.appendChild(card);
+      });
+    }
+
+    async function loadData() {
+      const localCodes = loadJsonStorage(STORAGE_USER_CODES, []);
+      const validLocal = Array.isArray(localCodes) ? localCodes : [];
+
+      try {
+        // Запрашиваем свежий promos.json без кэширования браузером
+        const resp = await fetch("./promos.json", { cache: "no-cache" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+        const remoteItems = Array.isArray(data.items) ? data.items : [];
+        allPromos = [...validLocal, ...remoteItems];
+
+        if (data.updatedAt) {
+          const d = new Date(data.updatedAt);
+          updatedEl.textContent = "Обновлено: " + d.toLocaleString("ru-RU") + " • Кодов: " + allPromos.length;
+        } else {
+          updatedEl.textContent = "Кодов в базе: " + allPromos.length;
+        }
+      } catch {
+        allPromos = [...validLocal];
+        updatedEl.textContent = "promos.json ещё не создан";
+      }
+
+      renderChips();
+      renderGrid();
+    }
+
+    // Управление темой
+    function initTheme() {
+      const saved = localStorage.getItem(STORAGE_THEME);
+      if (saved === "dark") document.documentElement.setAttribute("data-theme", "dark");
+      document.getElementById("themeBtn").addEventListener("click", () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+        localStorage.setItem(STORAGE_THEME, isDark ? "light" : "dark");
+      });
+    }
+
+    // Модальное окно добавления своего кода
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    document.getElementById("openModalBtn").addEventListener("click", () => modalBackdrop.classList.add("open"));
+    document.getElementById("closeModalBtn").addEventListener("click", () => modalBackdrop.classList.remove("open"));
+    modalBackdrop.addEventListener("click", e => {
+      if (e.target === modalBackdrop) modalBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("saveCodeBtn").addEventListener("click", () => {
+      const store = document.getElementById("fStore").value.trim().slice(0, 40);
+      const title = document.getElementById("fTitle").value.trim().slice(0, 70);
+      const code = document.getElementById("fCode").value.trim().slice(0, 24);
+      const category = document.getElementById("fCategory").value;
+      const type = document.getElementById("fType").value;
+      const conditions = document.getElementById("fCond").value.trim().slice(0, 180);
+
+      if (!store || !title || !code) {
+        showToast("Заполни магазин, выгоду и промокод");
+        return;
+      }
+
+      const newItem = {
+        id: "local_" + Date.now(),
+        store,
+        category,
+        title,
+        code,
+        type,
+        expiresAt: "",
+        conditions,
+        source: "Добавлено вручную",
+        sourceUrl: "",
+        createdAt: new Date().toISOString()
+      };
+
+      const saved = loadJsonStorage(STORAGE_USER_CODES, []);
+      const list = Array.isArray(saved) ? saved : [];
+      list.unshift(newItem);
+      localStorage.setItem(STORAGE_USER_CODES, JSON.stringify(list.slice(0, 50)));
+
+      allPromos.unshift(newItem);
+      modalBackdrop.classList.remove("open");
+      ["fStore", "fTitle", "fCode", "fCond"].forEach(id => { document.getElementById(id).value = ""; });
+      renderChips();
+      renderGrid();
+      showToast("Промокод сохранён локально");
+    });
+
+    searchEl.addEventListener("input", renderGrid);
+    typeEl.addEventListener("change", renderGrid);
+    sortEl.addEventListener("change", renderGrid);
+
+    initTheme();
+    loadData();
+  </script>
 </body>
 </html>
