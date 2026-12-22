@@ -18,6 +18,7 @@
       --accent-hover: #1d4ed8;
       --green: #16a34a;
       --red: #dc2626;
+      --amber: #d97706;
       --radius: 14px;
       --shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
     }
@@ -31,6 +32,7 @@
       --border: #334155;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
+      --amber: #f59e0b;
       --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
     }
 
@@ -69,10 +71,15 @@
       border-radius: 10px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.9rem;
-      transition: background 0.15s, border-color 0.15s;
+      font-size: 0.88rem;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
     .btn:hover { background: var(--surface-2); }
+    .btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--surface-2);
+    }
     .btn-primary {
       background: var(--accent);
       border-color: var(--accent);
@@ -88,7 +95,7 @@
     }
 
     .search-input {
-      flex: 1 1 260px;
+      flex: 1 1 240px;
       padding: 10px 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -125,11 +132,16 @@
       border-color: var(--accent);
       color: #fff;
     }
+    .chip-fav.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #fff;
+    }
 
-    /* Не растягиваем соседние карточки при раскрытии одной */
+    /* Одинаковая базовая высота карточек + независимое раскрытие без растягивания соседей */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
       gap: 14px;
       align-items: start;
     }
@@ -146,45 +158,105 @@
     }
     .card.is-expired { opacity: 0.68; }
 
+    /* Строка 1: магазин и компактные действия строго в одну линию */
     .card-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      height: 24px;
     }
 
-    .store-name { font-weight: 700; font-size: 0.95rem; }
+    .store-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
 
-    .badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 26px;
+      height: 26px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      line-height: 1;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .icon-btn:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .icon-btn.fav-active { color: var(--amber); }
+    .icon-btn.danger:hover { color: var(--red); }
+
+    /* Строка 2: бейджи строго в одну линию фиксированной высоты */
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+      align-items: center;
+      height: 22px;
+      overflow: hidden;
+    }
     .badge {
-      font-size: 0.74rem;
-      padding: 3px 8px;
+      font-size: 0.73rem;
+      padding: 2px 8px;
       border-radius: 999px;
       background: var(--surface-2);
       color: var(--muted);
       font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .badge-type { color: var(--accent); }
     .badge-expired { color: var(--red); }
 
-    .delete-local-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-      font-size: 0.95rem;
-      line-height: 1;
-      padding: 2px 4px;
+    /* Строка 3: заголовок строго 2 строки в свёрнутом состоянии */
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1.35;
+      height: calc(1.02rem * 1.35 * 2);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
     }
-    .delete-local-btn:hover { color: var(--red); }
+    .card.expanded .card-title {
+      height: auto;
+      min-height: calc(1.02rem * 1.35 * 2);
+      display: block;
+      -webkit-line-clamp: unset;
+      overflow: visible;
+    }
 
-    .card-title { font-size: 1.06rem; font-weight: 700; word-break: break-word; }
-
-    .cond-wrap { display: flex; flex-direction: column; gap: 6px; }
-    /* В свёрнутом виде текст течёт плотно без пустых строк и висячего троеточия */
+    /* Строка 4: описание строго 3 строки + зарезервированный слот под кнопку раскрытия */
+    .cond-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
     .card-cond {
       font-size: 0.84rem;
+      line-height: 1.45;
+      height: calc(0.84rem * 1.45 * 3);
       color: var(--muted);
       white-space: normal;
       word-break: break-word;
@@ -193,9 +265,12 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .card-cond.clickable { cursor: pointer; }
-    /* В раскрытом виде возвращаем переносы строк */
-    .card-cond.expanded {
+    .card-cond.clickable,
+    .card-title.clickable { cursor: pointer; }
+
+    .card.expanded .card-cond {
+      height: auto;
+      min-height: calc(0.84rem * 1.45 * 3);
       white-space: pre-line;
       display: block;
       -webkit-line-clamp: unset;
@@ -203,7 +278,9 @@
     }
 
     .cond-toggle {
-      display: none;
+      visibility: hidden;
+      height: 18px;
+      line-height: 18px;
       align-self: flex-start;
       border: none;
       background: transparent;
@@ -213,33 +290,42 @@
       padding: 0;
       cursor: pointer;
     }
-    .cond-toggle.visible { display: inline-block; }
+    .cond-toggle.visible { visibility: visible; }
     .cond-toggle:hover { text-decoration: underline; }
 
+    /* Строка 5: кнопка промокода фиксированной высоты */
     .code-btn {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 12px;
+      height: 44px;
+      padding: 0 12px;
       border-radius: 10px;
       border: 1.5px dashed var(--accent);
       background: var(--surface-2);
       cursor: pointer;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-weight: 700;
-      font-size: 0.98rem;
-      word-break: break-all;
+      font-size: 0.96rem;
       text-align: left;
     }
     .code-btn:hover { opacity: 0.92; }
+    .code-value {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
     .code-action {
       font-family: inherit;
       font-size: 0.78rem;
       color: var(--accent);
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
+    /* Строка 6: футер фиксированной высоты */
     .card-footer {
       padding-top: 8px;
       border-top: 1px solid var(--border);
@@ -247,22 +333,31 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      height: 36px;
       font-size: 0.8rem;
       color: var(--muted);
-      flex-wrap: wrap;
     }
 
-    .votes { display: flex; align-items: center; gap: 6px; }
+    .votes { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .vote-btn {
       border: 1px solid var(--border);
       background: transparent;
       border-radius: 8px;
       padding: 4px 8px;
       cursor: pointer;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
+      white-space: nowrap;
     }
     .vote-btn.active-up { border-color: var(--green); color: var(--green); }
     .vote-btn.active-down { border-color: var(--red); color: var(--red); }
+
+    .meta-info {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      text-align: right;
+    }
 
     .source-link {
       color: var(--accent);
@@ -343,6 +438,8 @@
         <span class="updated" id="updatedLabel">Загрузка базы...</span>
       </div>
       <div class="header-actions">
+        <button class="btn" id="shareFilterBtn" type="button" title="Скопировать ссылку на текущую подборку">Поделиться</button>
+        <button class="btn" id="hiddenToggleBtn" type="button" style="display: none;">Скрытые (0)</button>
         <button class="btn" id="themeBtn" type="button">Тема</button>
         <button class="btn btn-primary" id="openModalBtn" type="button">+ Добавить код</button>
       </div>
@@ -403,10 +500,12 @@
   <script>
     "use strict";
 
-    // Ключи локального хранилища
+    // Ключи локального хранилища браузера
     const STORAGE_VOTES = "promosrez_votes_v1";
     const STORAGE_USER_CODES = "promosrez_user_codes_v1";
     const STORAGE_THEME = "promosrez_theme_v1";
+    const STORAGE_FAVS = "promosrez_favs_v1";
+    const STORAGE_HIDDEN = "promosrez_hidden_v1";
 
     const TYPE_LABELS = {
       first: "На первый заказ",
@@ -428,8 +527,12 @@
 
     let allPromos = [];
     let selectedCategory = "Все";
+    let onlyFavorites = false;
+    let showHiddenMode = false;
     let baseUpdatedText = "Загрузка базы...";
     let votes = loadJsonStorage(STORAGE_VOTES, {});
+    let favoriteIds = new Set(loadJsonStorage(STORAGE_FAVS, []).filter(v => typeof v === "string"));
+    let hiddenIds = new Set(loadJsonStorage(STORAGE_HIDDEN, []).filter(v => typeof v === "string"));
     let toastTimer = null;
     let resizeTimer = null;
 
@@ -439,6 +542,8 @@
     const searchEl = document.getElementById("searchInput");
     const typeEl = document.getElementById("typeSelect");
     const sortEl = document.getElementById("sortSelect");
+    const hiddenToggleBtn = document.getElementById("hiddenToggleBtn");
+    const shareFilterBtn = document.getElementById("shareFilterBtn");
     const toastEl = document.getElementById("toast");
 
     function asStr(val, maxLen) {
@@ -530,27 +635,30 @@
       return Math.floor(diffH / 24) + " дн назад";
     }
 
-    async function copyCode(code, labelEl) {
-      let copied = false;
+    async function copyText(text) {
       try {
-        await navigator.clipboard.writeText(code);
-        copied = true;
+        await navigator.clipboard.writeText(text);
+        return true;
       } catch {
         try {
           const tmp = document.createElement("textarea");
-          tmp.value = code;
+          tmp.value = text;
           tmp.style.position = "fixed";
           tmp.style.opacity = "0";
           document.body.appendChild(tmp);
           tmp.select();
-          copied = document.execCommand("copy");
+          const ok = document.execCommand("copy");
           document.body.removeChild(tmp);
+          return ok;
         } catch {
-          copied = false;
+          return false;
         }
       }
+    }
 
-      if (copied) {
+    async function copyCode(code, labelEl) {
+      const ok = await copyText(code);
+      if (ok) {
         labelEl.textContent = "Скопировано ✓";
         showToast("Код скопирован: " + code);
         setTimeout(() => { labelEl.textContent = "Копировать"; }, 1800);
@@ -559,9 +667,93 @@
       }
     }
 
+    // Формирует чистую ссылку на промокод или текущие фильтры
+    function buildShareUrl(paramsObj) {
+      const base = window.location.href.split(/[?#]/)[0];
+      const params = new URLSearchParams();
+      Object.entries(paramsObj).forEach(([k, v]) => {
+        if (v) params.set(k, v);
+      });
+      const qs = params.toString();
+      return qs ? base + "?" + qs : base;
+    }
+
+    async function sharePromo(item) {
+      const url = buildShareUrl({ q: item.code });
+      const ok = await copyText(url);
+      showToast(ok ? "Ссылка на промокод скопирована" : "Не удалось скопировать ссылку");
+    }
+
+    async function shareCurrentFilter() {
+      const url = buildShareUrl({
+        q: searchEl.value.trim(),
+        cat: selectedCategory !== "Все" ? selectedCategory : "",
+        type: typeEl.value !== "all-types" ? typeEl.value : "",
+        fav: onlyFavorites ? "1" : ""
+      });
+      const ok = await copyText(url);
+      showToast(ok ? "Ссылка на подборку скопирована" : "Не удалось скопировать ссылку");
+    }
+
+    // Считывает фильтры из адресной строки при открытии общей ссылки
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const q = asStr(params.get("q") || params.get("code") || "", 80).trim();
+      const cat = asStr(params.get("cat") || "", 40).trim();
+      const type = asStr(params.get("type") || "", 20).trim();
+      const fav = params.get("fav");
+
+      if (q) searchEl.value = q;
+      if (cat && ALLOWED_CATEGORIES.has(cat)) selectedCategory = cat;
+      if (Object.prototype.hasOwnProperty.call(TYPE_LABELS, type)) typeEl.value = type;
+      if (fav === "1") onlyFavorites = true;
+    }
+
     function getVoteScore(id) {
       const v = votes[id];
       return v === "up" ? 1 : v === "down" ? -1 : 0;
+    }
+
+    function toggleFavorite(id) {
+      if (favoriteIds.has(id)) {
+        favoriteIds.delete(id);
+        showToast("Убрано из избранного");
+      } else {
+        favoriteIds.add(id);
+        showToast("Добавлено в избранное");
+      }
+      saveJsonStorage(STORAGE_FAVS, [...favoriteIds].slice(0, 300));
+      renderChips();
+      renderGrid();
+    }
+
+    function toggleHidden(id) {
+      if (hiddenIds.has(id)) {
+        hiddenIds.delete(id);
+        showToast("Карточка возвращена в ленту");
+      } else {
+        hiddenIds.add(id);
+        showToast("Карточка скрыта");
+      }
+      saveJsonStorage(STORAGE_HIDDEN, [...hiddenIds].slice(0, 500));
+      if (hiddenIds.size === 0) showHiddenMode = false;
+      updateHiddenButton();
+      renderChips();
+      renderGrid();
+    }
+
+    function updateHiddenButton() {
+      const activeHiddenCount = allPromos.filter(p => hiddenIds.has(p.id)).length;
+      if (activeHiddenCount === 0) {
+        showHiddenMode = false;
+        hiddenToggleBtn.style.display = "none";
+        return;
+      }
+      hiddenToggleBtn.style.display = "inline-block";
+      hiddenToggleBtn.classList.toggle("active", showHiddenMode);
+      hiddenToggleBtn.textContent = showHiddenMode
+        ? "Выйти из скрытых (" + activeHiddenCount + ")"
+        : "Скрытые (" + activeHiddenCount + ")";
     }
 
     function deleteLocalCode(id) {
@@ -569,6 +761,10 @@
       const filtered = saved.filter(item => item && item.id !== id);
       saveJsonStorage(STORAGE_USER_CODES, filtered);
       allPromos = allPromos.filter(item => item.id !== id);
+      favoriteIds.delete(id);
+      hiddenIds.delete(id);
+      saveJsonStorage(STORAGE_FAVS, [...favoriteIds]);
+      saveJsonStorage(STORAGE_HIDDEN, [...hiddenIds]);
       if (Object.prototype.hasOwnProperty.call(votes, id)) {
         delete votes[id];
         saveJsonStorage(STORAGE_VOTES, votes);
@@ -576,34 +772,58 @@
       if (selectedCategory !== "Все" && !allPromos.some(p => p.category === selectedCategory)) {
         selectedCategory = "Все";
       }
+      updateHiddenButton();
       renderChips();
       renderGrid();
       showToast("Локальный код удалён");
     }
 
-    // Показываем кнопку «Показать полностью», если текст обрезан или в нём > 3 строк
+    // Показываем кнопку «Показать полностью», только если заголовок или описание реально обрезаны
     function refreshCondToggles() {
-      gridEl.querySelectorAll(".cond-wrap").forEach(wrap => {
-        const cond = wrap.querySelector(".card-cond");
-        const btn = wrap.querySelector(".cond-toggle");
-        if (!cond || !btn) return;
-        if (cond.classList.contains("expanded")) {
+      gridEl.querySelectorAll(".card").forEach(card => {
+        const title = card.querySelector(".card-title");
+        const cond = card.querySelector(".card-cond");
+        const btn = card.querySelector(".cond-toggle");
+        if (!title || !cond || !btn) return;
+
+        if (card.classList.contains("expanded")) {
           btn.classList.add("visible");
           cond.classList.add("clickable");
+          title.classList.add("clickable");
           return;
         }
+
         const fullText = cond.dataset.fullText || "";
         const hasManyLines = fullText.split("\n").length > 3;
-        const isOverflowing = cond.scrollHeight > cond.clientHeight + 2;
-        const needToggle = isOverflowing || hasManyLines;
+        const condOverflow = cond.scrollHeight > cond.clientHeight + 2;
+        const titleOverflow = title.scrollHeight > title.clientHeight + 2;
+        const needToggle = condOverflow || titleOverflow || hasManyLines;
+
         btn.classList.toggle("visible", needToggle);
         cond.classList.toggle("clickable", needToggle);
+        title.classList.toggle("clickable", needToggle);
       });
     }
 
     function renderChips() {
-      const cats = ["Все", ...new Set(allPromos.map(p => p.category))];
+      const visiblePool = allPromos.filter(p => (showHiddenMode ? hiddenIds.has(p.id) : !hiddenIds.has(p.id)));
+      const favCount = visiblePool.filter(p => favoriteIds.has(p.id)).length;
+      const cats = ["Все", ...new Set(visiblePool.map(p => p.category))];
+
       chipsEl.textContent = "";
+
+      // Чип переключения избранных промокодов
+      const favChip = document.createElement("button");
+      favChip.type = "button";
+      favChip.className = "chip chip-fav" + (onlyFavorites ? " active" : "");
+      favChip.textContent = "★ Избранное (" + favCount + ")";
+      favChip.addEventListener("click", () => {
+        onlyFavorites = !onlyFavorites;
+        renderChips();
+        renderGrid();
+      });
+      chipsEl.appendChild(favChip);
+
       cats.forEach(cat => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -620,20 +840,26 @@
 
     function resetFilters() {
       selectedCategory = "Все";
+      onlyFavorites = false;
+      showHiddenMode = false;
       searchEl.value = "";
       typeEl.value = "all-types";
+      updateHiddenButton();
       renderChips();
       renderGrid();
     }
 
-    // Полностью безопасный рендер карточек без innerHTML
+    // Безопасный рендер карточек без innerHTML
     function renderGrid() {
       const q = searchEl.value.trim().toLowerCase();
       const typeFilter = typeEl.value;
       const sortMode = sortEl.value;
       const todayIso = getTodayIsoLocal();
 
-      let filtered = allPromos.filter(item => {
+      const visibleBase = allPromos.filter(item => (showHiddenMode ? hiddenIds.has(item.id) : !hiddenIds.has(item.id)));
+
+      let filtered = visibleBase.filter(item => {
+        if (onlyFavorites && !favoriteIds.has(item.id)) return false;
         if (selectedCategory !== "Все" && item.category !== selectedCategory) return false;
         if (typeFilter !== "all-types" && item.type !== typeFilter) return false;
         if (q) {
@@ -649,7 +875,8 @@
         filtered = [...filtered].sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
       }
 
-      updatedEl.textContent = baseUpdatedText + " • Показано: " + filtered.length + " из " + allPromos.length;
+      const modePrefix = showHiddenMode ? "Скрытые • " : "";
+      updatedEl.textContent = modePrefix + baseUpdatedText + " • Показано: " + filtered.length + " из " + visibleBase.length;
       gridEl.textContent = "";
 
       if (filtered.length === 0) {
@@ -658,7 +885,9 @@
         const msg = document.createElement("div");
         msg.textContent = allPromos.length === 0
           ? "База promos.json пока пуста. Запусти workflow «Обновление промокодов» во вкладке Actions на GitHub."
-          : "По выбранным фильтрам ничего не найдено.";
+          : onlyFavorites
+            ? "В избранном пока нет подходящих промокодов."
+            : "По выбранным фильтрам ничего не найдено.";
         empty.appendChild(msg);
 
         if (allPromos.length > 0) {
@@ -675,16 +904,60 @@
 
       filtered.forEach(item => {
         const expired = isLikelyExpired(item, todayIso);
+        const isFav = favoriteIds.has(item.id);
+        const isHidden = hiddenIds.has(item.id);
+
         const card = document.createElement("article");
         card.className = "card" + (expired ? " is-expired" : "");
 
+        // 1. Шапка карточки: название магазина + действия
         const top = document.createElement("div");
         top.className = "card-top";
 
         const store = document.createElement("span");
         store.className = "store-name";
         store.textContent = item.store;
+        store.title = item.store;
 
+        const actions = document.createElement("div");
+        actions.className = "card-actions";
+
+        const favBtn = document.createElement("button");
+        favBtn.type = "button";
+        favBtn.className = "icon-btn" + (isFav ? " fav-active" : "");
+        favBtn.title = isFav ? "Убрать из избранного" : "В избранное";
+        favBtn.textContent = isFav ? "★" : "☆";
+        favBtn.addEventListener("click", () => toggleFavorite(item.id));
+
+        const shareBtn = document.createElement("button");
+        shareBtn.type = "button";
+        shareBtn.className = "icon-btn";
+        shareBtn.title = "Скопировать ссылку на промокод";
+        shareBtn.textContent = "↗";
+        shareBtn.addEventListener("click", () => sharePromo(item));
+
+        const hideBtn = document.createElement("button");
+        hideBtn.type = "button";
+        hideBtn.className = "icon-btn";
+        hideBtn.title = isHidden ? "Вернуть в основную ленту" : "Скрыть карточку";
+        hideBtn.textContent = isHidden ? "↺" : "—";
+        hideBtn.addEventListener("click", () => toggleHidden(item.id));
+
+        actions.append(favBtn, shareBtn, hideBtn);
+
+        if (item.isLocal) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "icon-btn danger";
+          delBtn.title = "Удалить локальный код";
+          delBtn.textContent = "✕";
+          delBtn.addEventListener("click", () => deleteLocalCode(item.id));
+          actions.appendChild(delBtn);
+        }
+
+        top.append(store, actions);
+
+        // 2. Бейджи (категория, тип, статус срока)
         const badges = document.createElement("div");
         badges.className = "badges";
 
@@ -705,22 +978,12 @@
           badges.appendChild(expBadge);
         }
 
-        if (item.isLocal) {
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = "delete-local-btn";
-          delBtn.title = "Удалить локальный код";
-          delBtn.textContent = "✕";
-          delBtn.addEventListener("click", () => deleteLocalCode(item.id));
-          badges.appendChild(delBtn);
-        }
-
-        top.append(store, badges);
-
+        // 3. Заголовок выгоды (фиксированная высота 2 строки)
         const title = document.createElement("div");
         title.className = "card-title";
         title.textContent = item.title;
 
+        // 4. Описание условий (фиксированная высота 3 строки + слот кнопки)
         const condParts = [item.expiresAt, item.conditions].filter(Boolean);
         const fullCond = condParts.join("\n");
         const compactCond = condParts
@@ -730,35 +993,39 @@
         const condWrap = document.createElement("div");
         condWrap.className = "cond-wrap";
 
-        if (fullCond) {
-          const cond = document.createElement("div");
-          cond.className = "card-cond";
-          cond.dataset.fullText = fullCond;
-          cond.dataset.compactText = compactCond;
-          cond.textContent = compactCond;
+        const cond = document.createElement("div");
+        cond.className = "card-cond";
+        cond.dataset.fullText = fullCond;
+        cond.dataset.compactText = compactCond;
+        cond.textContent = compactCond || "Подробности акции уточняйте в источнике.";
 
-          const toggleBtn = document.createElement("button");
-          toggleBtn.type = "button";
-          toggleBtn.className = "cond-toggle";
-          toggleBtn.textContent = "Показать полностью";
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "cond-toggle";
+        toggleBtn.textContent = "Показать полностью";
 
-          const toggleExpand = () => {
-            if (!toggleBtn.classList.contains("visible")) return;
-            const isExpanded = cond.classList.toggle("expanded");
+        const toggleExpand = () => {
+          if (!toggleBtn.classList.contains("visible")) return;
+          const isExpanded = card.classList.toggle("expanded");
+          if (fullCond) {
             cond.textContent = isExpanded ? cond.dataset.fullText : cond.dataset.compactText;
-            toggleBtn.textContent = isExpanded ? "Свернуть" : "Показать полностью";
-          };
+          }
+          toggleBtn.textContent = isExpanded ? "Свернуть" : "Показать полностью";
+        };
 
-          cond.addEventListener("click", toggleExpand);
-          toggleBtn.addEventListener("click", toggleExpand);
-          condWrap.append(cond, toggleBtn);
-        }
+        title.addEventListener("click", toggleExpand);
+        cond.addEventListener("click", toggleExpand);
+        toggleBtn.addEventListener("click", toggleExpand);
+        condWrap.append(cond, toggleBtn);
 
+        // 5. Кнопка копирования промокода
         const codeBtn = document.createElement("button");
         codeBtn.type = "button";
         codeBtn.className = "code-btn";
+        codeBtn.title = item.code;
 
         const codeText = document.createElement("span");
+        codeText.className = "code-value";
         codeText.textContent = item.code;
 
         const codeAction = document.createElement("span");
@@ -768,6 +1035,7 @@
         codeBtn.append(codeText, codeAction);
         codeBtn.addEventListener("click", () => copyCode(item.code, codeAction));
 
+        // 6. Футер: локальные оценки и источник
         const footer = document.createElement("div");
         footer.className = "card-footer";
 
@@ -799,6 +1067,7 @@
         votesWrap.append(upBtn, downBtn);
 
         const meta = document.createElement("span");
+        meta.className = "meta-info";
         const rel = formatRelativeDate(item.createdAt);
         if (isSafeTelegramUrl(item.sourceUrl)) {
           const link = document.createElement("a");
@@ -813,7 +1082,7 @@
         }
 
         footer.append(votesWrap, meta);
-        card.append(top, title, condWrap, codeBtn, footer);
+        card.append(top, badges, title, condWrap, codeBtn, footer);
         gridEl.appendChild(card);
       });
 
@@ -844,6 +1113,8 @@
         baseUpdatedText = "promos.json ещё не создан";
       }
 
+      applyUrlParams();
+      updateHiddenButton();
       renderChips();
       renderGrid();
     }
@@ -917,6 +1188,15 @@
       showToast("Промокод сохранён локально");
     });
 
+    hiddenToggleBtn.addEventListener("click", () => {
+      showHiddenMode = !showHiddenMode;
+      selectedCategory = "Все";
+      updateHiddenButton();
+      renderChips();
+      renderGrid();
+    });
+
+    shareFilterBtn.addEventListener("click", shareCurrentFilter);
     searchEl.addEventListener("input", renderGrid);
     typeEl.addEventListener("change", renderGrid);
     sortEl.addEventListener("change", renderGrid);
