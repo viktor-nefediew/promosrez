@@ -1,0 +1,45 @@
+name: Обновление промокодов
+
+on:
+  schedule:
+    # Запуск каждые 4 часа по UTC
+    - cron: "0 */4 * * *"
+  # Ручной запуск из вкладки Actions
+  workflow_dispatch:
+
+permissions:
+  # Минимально необходимые права: только запись в репозиторий
+  contents: write
+
+concurrency:
+  group: update-promos
+  cancel-in-progress: true
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Получение кода репозитория
+        uses: actions/checkout@v4
+
+      - name: Настройка Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Запуск парсера
+        run: python parser.py
+
+      - name: Сохранение обновлённого promos.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add promos.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Обновление promos.json"
+            git push
+          else
+            echo "Новых изменений нет"
+          fi
