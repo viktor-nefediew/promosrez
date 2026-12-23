@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
-  "updatedAt": "2026-12-23T18:40:08.456003+00:00",
-  "count": 62,
+  "updatedAt": "2026-12-23T23:57:01.813147+00:00",
+  "count": 57,
   "items": [
     {
       "id": "f61ed74c0afe",
@@ -156,62 +156,6 @@
       "source": "@blackfive_50",
       "sourceUrl": "https://t.me/blackfive_50/16904",
       "createdAt": "2026-12-23T08:02:01+00:00"
-    },
-    {
-      "id": "e298d9e72149",
-      "store": "Яндекс Путешествия",
-      "category": "Путешествия и авто",
-      "title": "Скидки сбудутся в Яндекс Путешествиях",
-      "code": "GB-ZHARA2O-TXNFY",
-      "type": "all",
-      "expiresAt": "До 23 декабря",
-      "expiresDate": "2026-12-23",
-      "conditions": "Чтобы добавить вам новогоднего настроения, сделали адвент-календарь путешествий.\n🎁 Третий подарок — скидка 20% на жильё в июле и августе!\nДействует только 23 декабря с 00:01 по 23:59 по мск\n2. Примените промокод: 👉 GB-ZHARA2O-TXNFY\n3. Получите скидку 20% на бронирование\n⚡️Максимальная выгода – 100 000₽\nДействует единоразово на проживание в период с 01.07.2027 до 31.08.2027\nАкция для всех клиентов во всех городах и странах присутствия сервиса.\n*Не суммируется с баллами Яндекс Плюс\nБольше промокодов➡️",
-      "source": "@blackfive_50",
-      "sourceUrl": "https://t.me/blackfive_50/16903",
-      "createdAt": "2026-12-23T07:04:40+00:00"
-    },
-    {
-      "id": "ec0edec7a728",
-      "store": "Золотое Яблоко",
-      "category": "Косметика и аптеки",
-      "title": "20% на ВСЁ, кроме распродажи",
-      "code": "20DST9L6MBF",
-      "type": "first",
-      "expiresAt": "До 23 декабря",
-      "expiresDate": "2026-12-23",
-      "conditions": "🧥Только 23 декабря в Befree работает промокод\n20DST9L6MBF\nТакже действуют промокоды\n8-QDJX42BF\n-15% на всё от 8000 ₽\nNEW-19EHUPBF\n–20% на первый заказ на ВСЁ\nПромокоды в MAX📲",
-      "source": "@Promokodi_zolotoe_yabloko",
-      "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1288",
-      "createdAt": "2026-12-23T04:45:18+00:00"
-    },
-    {
-      "id": "4cf46170aa4c",
-      "store": "Золотое Яблоко",
-      "category": "Косметика и аптеки",
-      "title": "15% на всё от 8000 ₽",
-      "code": "8-QDJX42BF",
-      "type": "first",
-      "expiresAt": "До 23 декабря",
-      "expiresDate": "2026-12-23",
-      "conditions": "🧥Только 23 декабря в Befree работает промокод\n20DST9L6MBF\n-20% на ВСЁ, кроме распродажи\nТакже действуют промокоды\n8-QDJX42BF\nNEW-19EHUPBF\n–20% на первый заказ на ВСЁ\nПромокоды в MAX📲",
-      "source": "@Promokodi_zolotoe_yabloko",
-      "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1288",
-      "createdAt": "2026-12-23T04:45:18+00:00"
-    },
-    {
-      "id": "202c5be04768",
-      "store": "Золотое Яблоко",
-      "category": "Косметика и аптеки",
-      "title": "20% на первый заказ на ВСЁ",
-      "code": "NEW-19EHUPBF",
-      "type": "first",
-      "expiresAt": "До 23 декабря",
-      "expiresDate": "2026-12-23",
-      "conditions": "🧥Только 23 декабря в Befree работает промокод\n20DST9L6MBF\n-20% на ВСЁ, кроме распродажи\nТакже действуют промокоды\n8-QDJX42BF\n-15% на всё от 8000 ₽\nNEW-19EHUPBF\nПромокоды в MAX📲",
-      "source": "@Promokodi_zolotoe_yabloko",
-      "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1288",
-      "createdAt": "2026-12-23T04:45:18+00:00"
     },
     {
       "id": "fcb3a4387dde",
@@ -548,20 +492,6 @@
       "source": "@SKIDKOMET",
       "sourceUrl": "https://t.me/skidkomet/5736",
       "createdAt": "2026-12-21T12:03:24+00:00"
-    },
-    {
-      "id": "3e45c2cdff59",
-      "store": "Flowwow",
-      "category": "Другое",
-      "title": "До 23 декабря со скидкой",
-      "code": "FMAPE40ma0k1",
-      "type": "all",
-      "expiresAt": "До 23 декабря",
-      "expiresDate": "2026-12-23",
-      "conditions": "Цветы с выгодой 40% в студиях FMART by flowwow по промокоду\n🌟 FMAPE40ma0k1 — скидка 40% на все цветы на ЛЮБОЙ заказ только на сайте\nМаксимальная сумма скидки 700 ₽.\nНе суммируется с другими промокодами и сертификатами.",
-      "source": "@pikabu_deals",
-      "sourceUrl": "https://t.me/pikabu_deals/14381",
-      "createdAt": "2026-12-21T11:44:19+00:00"
     },
     {
       "id": "152b5c05f17d",
