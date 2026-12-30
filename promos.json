@@ -1,8 +1,22 @@
 {
   "schemaVersion": 3,
-  "updatedAt": "2026-12-30T11:34:14.174341+00:00",
+  "updatedAt": "2026-12-30T19:03:18.514036+00:00",
   "count": 102,
   "items": [
+    {
+      "id": "134b22b4d669",
+      "store": "Золотое Яблоко",
+      "category": "Косметика и аптеки",
+      "title": "Хорошие скидки в ЗЯ на CLARINS",
+      "code": "IRINAMEYK26",
+      "type": "all",
+      "expiresAt": "До 11 января",
+      "expiresDate": "2027-01-11",
+      "conditions": "🎄 CLARINS skin illusion 3060₽\n🎄 CLARINS selftan radiance 1861₽\n🎄 CLARINS natural lip 1378₽\n🎄 CLARINS double serum 3704₽\n🎄Адвент CLARINS 10148₽\n-15% от 8000₽ до 11 января\nПромокоды в MAX📲",
+      "source": "@Promokodi_zolotoe_yabloko",
+      "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1323",
+      "createdAt": "2026-12-30T17:29:40+00:00"
+    },
     {
       "id": "de3e2dfead98",
       "store": "СберЗдоровье",
@@ -800,20 +814,6 @@
       "source": "@blackfive_50",
       "sourceUrl": "https://t.me/blackfive_50/16913",
       "createdAt": "2026-12-25T08:05:24+00:00"
-    },
-    {
-      "id": "134b22b4d669",
-      "store": "Золотое Яблоко",
-      "category": "Косметика и аптеки",
-      "title": "15% от 8000₽ до 11 января",
-      "code": "IRINAMEYK26",
-      "type": "all",
-      "expiresAt": "До 11 января",
-      "expiresDate": "2027-01-11",
-      "conditions": "💄Актуальные промокоды ЗЯ\nORLOV\n-15% от 8000₽ до 26.12.2026\nREDAUTUMN26\n-10% от 5000₽ до 29.12.2026\nIRINAMEYK26\nАЙРАПЕТОВ\n-10% от 5000₽ до 28 декабря\n💬ВКОНТАКТЕ 📲МАХ",
-      "source": "@Promokodi_zolotoe_yabloko",
-      "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1295",
-      "createdAt": "2026-12-25T07:48:35+00:00"
     },
     {
       "id": "26a50d372dce",
