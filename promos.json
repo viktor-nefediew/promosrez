@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
-  "updatedAt": "2026-12-31T11:56:05.093990+00:00",
-  "count": 98,
+  "updatedAt": "2026-12-31T19:36:13.162582+00:00",
+  "count": 99,
   "items": [
     {
       "id": "134b22b4d669",
@@ -12,7 +12,7 @@
       "type": "all",
       "expiresAt": "До 11 января",
       "expiresDate": "2027-01-11",
-      "conditions": "💄Актуальные промокоды ЗЯ\nIRINAMEYK26\nCALM26\n-10% от 5000₽ до 2 января\nМы в ВК 📱Мы в MAX📲",
+      "conditions": "💄Актуальные промокоды Золотое Яблоко\nIRINAMEYK26\nCALM26\n-10% от 5000₽ до 2 января\nМы в ВК 📱Мы в MAX📲",
       "source": "@Promokodi_zolotoe_yabloko",
       "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1328",
       "createdAt": "2026-12-31T09:51:18+00:00"
@@ -26,7 +26,21 @@
       "type": "all",
       "expiresAt": "До 2 января",
       "expiresDate": "2027-01-02",
-      "conditions": "💄Актуальные промокоды ЗЯ\nIRINAMEYK26\n-15% от 8000₽ до 11 января\nCALM26\nМы в ВК 📱Мы в MAX📲",
+      "conditions": "💄Актуальные промокоды Золотое Яблоко\nIRINAMEYK26\n-15% от 8000₽ до 11 января\nCALM26\nМы в ВК 📱Мы в MAX📲",
+      "source": "@Promokodi_zolotoe_yabloko",
+      "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1328",
+      "createdAt": "2026-12-31T09:51:18+00:00"
+    },
+    {
+      "id": "fbc715d16eaf",
+      "store": "Золотое Яблоко",
+      "category": "Косметика и аптеки",
+      "title": "15% от 8000₽ до 11 января",
+      "code": "Золотое",
+      "type": "all",
+      "expiresAt": "До 11 января",
+      "expiresDate": "2027-01-11",
+      "conditions": "💄Актуальные промокоды Золотое Яблоко\nIRINAMEYK26\nCALM26\n-10% от 5000₽ до 2 января\nМы в ВК 📱Мы в MAX📲",
       "source": "@Promokodi_zolotoe_yabloko",
       "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1328",
       "createdAt": "2026-12-31T09:51:18+00:00"
