@@ -1,21 +1,35 @@
 {
   "schemaVersion": 3,
-  "updatedAt": "2026-12-31T00:53:58.776926+00:00",
-  "count": 99,
+  "updatedAt": "2026-12-31T11:56:05.093990+00:00",
+  "count": 98,
   "items": [
     {
       "id": "134b22b4d669",
       "store": "Золотое Яблоко",
       "category": "Косметика и аптеки",
-      "title": "Хорошие скидки в ЗЯ на CLARINS",
+      "title": "15% от 8000₽ до 11 января",
       "code": "IRINAMEYK26",
       "type": "all",
       "expiresAt": "До 11 января",
       "expiresDate": "2027-01-11",
-      "conditions": "🎄 CLARINS skin illusion 3060₽\n🎄 CLARINS selftan radiance 1861₽\n🎄 CLARINS natural lip 1378₽\n🎄 CLARINS double serum 3704₽\n🎄Адвент CLARINS 10148₽\n-15% от 8000₽ до 11 января\nПромокоды в MAX📲",
+      "conditions": "💄Актуальные промокоды ЗЯ\nIRINAMEYK26\nCALM26\n-10% от 5000₽ до 2 января\nМы в ВК 📱Мы в MAX📲",
       "source": "@Promokodi_zolotoe_yabloko",
-      "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1323",
-      "createdAt": "2026-12-30T17:29:40+00:00"
+      "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1328",
+      "createdAt": "2026-12-31T09:51:18+00:00"
+    },
+    {
+      "id": "87e8200230f9",
+      "store": "Золотое Яблоко",
+      "category": "Косметика и аптеки",
+      "title": "10% от 5000₽ до 2 января",
+      "code": "CALM26",
+      "type": "all",
+      "expiresAt": "До 2 января",
+      "expiresDate": "2027-01-02",
+      "conditions": "💄Актуальные промокоды ЗЯ\nIRINAMEYK26\n-15% от 8000₽ до 11 января\nCALM26\nМы в ВК 📱Мы в MAX📲",
+      "source": "@Promokodi_zolotoe_yabloko",
+      "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1328",
+      "createdAt": "2026-12-31T09:51:18+00:00"
     },
     {
       "id": "de3e2dfead98",
@@ -268,20 +282,6 @@
       "source": "@blackfive_50",
       "sourceUrl": "https://t.me/blackfive_50/16930",
       "createdAt": "2026-12-28T07:05:19+00:00"
-    },
-    {
-      "id": "87e8200230f9",
-      "store": "Золотое Яблоко",
-      "category": "Косметика и аптеки",
-      "title": "10% от 5000 рублей до 02.01.2027",
-      "code": "CALM26",
-      "type": "all",
-      "expiresAt": "До 02.01",
-      "expiresDate": "2027-01-02",
-      "conditions": "💄В Золотом Яблоке новый промокод\nCALM26\n💬ВКОНТАКТЕ 📲МАХ",
-      "source": "@Promokodi_zolotoe_yabloko",
-      "sourceUrl": "https://t.me/Promokodi_zolotoe_yabloko/1314",
-      "createdAt": "2026-12-28T05:00:45+00:00"
     },
     {
       "id": "66cd7b6de505",
@@ -1374,20 +1374,6 @@
       "source": "@mnogo_lososya",
       "sourceUrl": "https://t.me/mnogo_lososya/2696",
       "createdAt": "2026-12-16T07:01:56+00:00"
-    },
-    {
-      "id": "f435c8757ed7",
-      "store": "Ситидрайв",
-      "category": "Путешествия и авто",
-      "title": "Скидка 50% на первые 2 поездки",
-      "code": "SAVE1984",
-      "type": "first",
-      "expiresAt": "",
-      "expiresDate": "",
-      "conditions": "✅️ Первые 2 поездки в Ситидрайв — за полцены!\nКогда планируется поездка по делам или вечерняя прогулка — идеальный вариант арендовать машину и не быть привязанным к одной локации 🚘\nРегистрируйся в приложении\nВводите промокод\n👉🏻 SAVE1984 — скидка 50% на первые 2 поездки\n*не более 500₽ на каждую\nЗаправлять авто не нужно — топливо уже в цене, а также городские парковки бесплатно🤩\nАкция для новых пользователей",
-      "source": "@SKIDKOMET",
-      "sourceUrl": "https://t.me/skidkomet/5708",
-      "createdAt": "2026-12-10T09:03:57+00:00"
     }
   ]
 }
